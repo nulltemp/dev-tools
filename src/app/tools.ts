@@ -6,7 +6,7 @@ export const PRIVACY_POLICY_URL = "https://nulltemp.com/privacy/";
 export const KOFI_URL = "https://ko-fi.com/nulltemp";
 export const GITHUB_URL = "https://github.com/nulltemp/dev-tools";
 export const SITE_DESCRIPTION =
-  "JSON整形、JWTデコーダー、Base64(画像・data URL)・URLエンコード、UUID・パスワード生成、ハッシュ生成(SHA-256)、Unixタイムスタンプ変換、テキスト差分、正規表現テスター、進数変換(2進数・16進数)など、開発に便利なツール集";
+  "JSON整形、JWTデコーダー、Base64(画像・data URL)・URLエンコード、HTMLエスケープ、UUID・パスワード生成、ハッシュ生成(SHA-256)、Unixタイムスタンプ変換、テキスト差分、正規表現テスター、進数変換(2進数・16進数)など、開発に便利なツール集";
 
 // 静的ホスティングで Content-Type が正しく付くよう拡張子付きの静的画像を使う
 export const OG_IMAGE = {
@@ -54,6 +54,11 @@ export const tools: Tool[] = [
     href: "/url-encode",
     name: "URLエンコード・デコード",
     description: "テキストをパーセントエンコード、またはデコードします",
+  },
+  {
+    href: "/html-escape",
+    name: "HTMLエスケープ",
+    description: "HTMLの特殊文字(<・>・&など)を文字参照にエスケープ、または文字参照を元の文字に戻します",
   },
   {
     href: "/uuid",

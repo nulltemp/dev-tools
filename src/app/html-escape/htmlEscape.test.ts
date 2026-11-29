@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { decodeHtml, encodeHtml } from "./htmlEscape";
+
+describe("encodeHtml", () => {
+  it("& < > \" ' をエスケープする", () => {
+    expect(encodeHtml(`<a href="x?a=1&b=2">It's</a>`)).toEqual({
+      ok: true,
+      text: "&lt;a href=&quot;x?a=1&amp;b=2&quot;&gt;It&#39;s&lt;/a&gt;",
+    });
+  });
+
+  it("& だけの入力もエスケープする", () => {
+    expect(encodeHtml("&")).toEqual({ ok: true, text: "&amp;" });
+  });
+
+  it("既定では ASCII 以外の文字をそのまま残す", () => {
+    expect(encodeHtml("あ👍")).toEqual({ ok: true, text: "あ👍" });
+  });
+
+  it("オプションで ASCII 以外の文字を数値文字参照にし、サロゲートペアは1つの参照にする", () => {
+    expect(encodeHtml("a<あ👍", { nonAscii: true })).toEqual({
+      ok: true,
+      text: "a&lt;&#x3042;&#x1F44D;",
+    });
+  });
+
+  it("対になっていないサロゲートは位置を示してエラーにする", () => {
+    expect(encodeHtml("ab\ud83d", { nonAscii: true })).toEqual({
+      ok: false,
+      error: "3文字目に対になっていないサロゲート(壊れた絵文字など)があります",
+    });
+  });
+});
+
+describe("decodeHtml", () => {
+  it("名前付き文字参照を戻す", () => {
+    expect(decodeHtml("&lt;p&gt;&quot;A&amp;B&quot; &apos;x&apos;&nbsp;&copy;")).toEqual({
+      ok: true,
+      text: "<p>\"A&B\" 'x' ©",
+    });
+  });
+
+  it("10進・16進の数値文字参照を戻す(絵文字も)", () => {
+    expect(decodeHtml("&#12354;&#x3042;&#X3042;&#x1F44D;&#39;")).toEqual({
+      ok: true,
+      text: "あああ👍'",
+    });
+  });
+
+  it("エンコード結果をデコードすると元に戻る", () => {
+    const source = `<script>alert("x & 'y'")</script> 東京👍`;
+    for (const nonAscii of [false, true]) {
+      const encoded = encodeHtml(source, { nonAscii });
+      expect(encoded.ok).toBe(true);
+      if (encoded.ok) expect(decodeHtml(encoded.text)).toEqual({ ok: true, text: source });
+    }
+  });
+
+  it("文字参照でない & や未知の名前、; のない参照はそのまま残す", () => {
+    expect(decodeHtml("&")).toEqual({ ok: true, text: "&" });
+    expect(decodeHtml("a & b &unknown; &amp &#; ?a=1&b=2")).toEqual({
+      ok: true,
+      text: "a & b &unknown; &amp &#; ?a=1&b=2",
+    });
+  });
+
+  it("二重にエスケープされたものは1段だけ戻す", () => {
+    expect(decodeHtml("&amp;lt;")).toEqual({ ok: true, text: "&lt;" });
+  });
+
+  it("範囲外・サロゲート・0 の数値文字参照は位置を示してエラーにする", () => {
+    expect(decodeHtml("あa&#x110000;")).toEqual({
+      ok: false,
+      error: "3文字目の「&#x110000;」は文字に変換できない数値文字参照です",
+    });
+    expect(decodeHtml("&#xD800;")).toMatchObject({ ok: false });
+    expect(decodeHtml("&#0;")).toMatchObject({ ok: false });
+    expect(decodeHtml("&#99999999999999999999999;")).toMatchObject({ ok: false });
+  });
+
+  it("Object のプロパティ名は名前付き文字参照として扱わない", () => {
+    expect(decodeHtml("&constructor;&toString;")).toEqual({
+      ok: true,
+      text: "&constructor;&toString;",
+    });
+  });
+});
