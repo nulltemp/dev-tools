@@ -213,6 +213,32 @@ test.describe("URLエンコード・デコード", () => {
   });
 });
 
+test.describe("HTMLエスケープ", () => {
+  test("エスケープと ASCII 以外の数値文字参照", async ({ page }) => {
+    await page.goto("/html-escape");
+    await page.getByLabel("エンコードするテキスト").fill(`<a title="x">&あ👍</a>`);
+    const result = resultBlock(page, "エンコード結果").locator("pre");
+    await expect(result).toHaveText("&lt;a title=&quot;x&quot;&gt;&amp;あ👍&lt;/a&gt;");
+
+    await page.getByLabel("ASCII以外の文字も数値文字参照にする").check();
+    await expect(result).toHaveText("&lt;a title=&quot;x&quot;&gt;&amp;&#x3042;&#x1F44D;&lt;/a&gt;");
+
+    await page.getByRole("button", { name: "結果を入力にしてデコード" }).click();
+    await expect(resultBlock(page, "デコード結果").locator("pre")).toHaveText(`<a title="x">&あ👍</a>`);
+  });
+
+  test("デコードと不正な数値文字参照のエラー", async ({ page }) => {
+    await page.goto("/html-escape");
+    await page.getByRole("button", { name: "デコード", exact: true }).click();
+    const input = page.getByLabel("デコードするテキスト");
+    await input.fill("&lt;p&gt;&#12354;&copy;");
+    await expect(resultBlock(page, "デコード結果").locator("pre")).toHaveText("<p>あ©");
+
+    await input.fill("ab&#xD800;");
+    await expect(errorAlert(page)).toContainText("3文字目");
+  });
+});
+
 test.describe("UUID生成", () => {
   const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
   const V7_COMPACT_UPPER = /^[0-9A-F]{12}7[0-9A-F]{3}[89AB][0-9A-F]{15}$/;
