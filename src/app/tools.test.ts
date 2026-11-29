@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { toolJsonLd, toolMetadata, tools } from "./tools";
@@ -63,5 +63,24 @@ describe("toolGuides", () => {
   it("ツール一覧にないページの解説はない", () => {
     const hrefs = new Set(tools.map((t) => t.href));
     expect(Object.keys(toolGuides).filter((href) => !hrefs.has(href))).toEqual([]);
+  });
+});
+
+describe("README の「現在のツール」", () => {
+  const readme = readFileSync(path.join(__dirname, "../../README.md"), "utf8");
+  const section = readme.split("## 現在のツール")[1]?.split(/^## /m)[0] ?? "";
+  const lines = section.split("\n").filter((line) => line.startsWith("- "));
+
+  // README 側で説明のあとに補足を足すのは可
+  it.each(tools.map((t) => [t.href, t]))("%s の行が tools.ts の名前と説明で始まる", (_, tool) => {
+    const prefix = `- ${tool.name} (\`${tool.href}\`) — ${tool.description}`;
+    expect(lines.filter((line) => line.startsWith(prefix))).toHaveLength(1);
+  });
+
+  it("tools.ts にないツールの行がない", () => {
+    const hrefs = new Set(tools.map((t) => t.href));
+    const readmeHrefs = lines.map((line) => line.match(/\(`([^`]+)`\)/)?.[1]);
+    expect(readmeHrefs.filter((href) => !href || !hrefs.has(href))).toEqual([]);
+    expect(readmeHrefs).toHaveLength(tools.length);
   });
 });

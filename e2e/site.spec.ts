@@ -149,6 +149,26 @@ test.describe("サイトマップ", () => {
   });
 });
 
+test.describe("アイコン", () => {
+  test("ファビコン・SVG アイコン・apple-touch-icon が出力され、画像を返す", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/");
+    for (const [selector, contentType] of [
+      ['link[rel="icon"][href*="favicon.ico"]', "image/x-icon"],
+      ['link[rel="icon"][type="image/svg+xml"]', "image/svg+xml"],
+      ['link[rel="apple-touch-icon"]', "image/png"],
+    ]) {
+      const href = await page.locator(selector).getAttribute("href");
+      expect(href, selector).toBeTruthy();
+      const response = await request.get(href!);
+      expect(response.status(), selector).toBe(200);
+      expect(response.headers()["content-type"], selector).toContain(contentType);
+    }
+  });
+});
+
 test.describe("入力が送信されない", () => {
   test("ツールを使っても外部への通信が起きない", async ({ page, externalRequests }) => {
     await page.goto("/jwt-decoder");
