@@ -571,3 +571,50 @@ test.describe("進数変換", () => {
     await expect(page.getByRole("button", { name: "10進数をコピー" })).toHaveCount(0);
   });
 });
+
+test.describe("カラーコード変換", () => {
+  test("HEX・RGB・HSL に変換し、読めない入力はエラーにする", async ({ page }) => {
+    await page.goto("/color");
+    const input = page.getByLabel("変換するカラーコード");
+    await input.fill("#369");
+    await expect(definition(page, "HEX")).toHaveText("#336699");
+    await expect(definition(page, "RGB")).toHaveText("rgb(51, 102, 153)");
+    await expect(definition(page, "HSL")).toHaveText("hsl(210, 50%, 40%)");
+    await expect(page.getByRole("button", { name: "HEXをコピー" })).toBeVisible();
+    await expect(page.getByRole("img", { name: "色の見本: #336699" })).toBeVisible();
+
+    await input.fill("rgb(255 0 0 / 50%)");
+    await expect(definition(page, "HEX")).toHaveText("#ff000080");
+    await expect(definition(page, "HSL")).toHaveText("hsla(0, 100%, 50%, 0.5)");
+
+    await input.fill("rgb(300, 0, 0)");
+    await expect(errorAlert(page)).toHaveText("R の「300」は0〜255の範囲にしてください");
+    await expect(page.getByRole("button", { name: "HEXをコピー" })).toHaveCount(0);
+
+    // パレットで選んだ色が入力欄に入る
+    await page.getByLabel("カラーコードをパレットから選ぶ").fill("#00ff00");
+    await expect(input).toHaveValue("#00ff00");
+    await expect(definition(page, "RGB")).toHaveText("rgb(0, 255, 0)");
+  });
+
+  test("文字色と背景色のコントラスト比と WCAG の合否を表示する", async ({ page }) => {
+    await page.goto("/color");
+    const text = page.getByLabel("文字色", { exact: true });
+    const background = page.getByLabel("背景色", { exact: true });
+    await text.fill("#000");
+    await background.fill("#fff");
+    await expect(definition(page, "コントラスト比")).toHaveText("21:1");
+    await expect(definition(page, "AAA 通常の文字(7:1以上)")).toHaveText("合格");
+
+    await text.fill("#777777");
+    await expect(definition(page, "コントラスト比")).toHaveText("4.47:1");
+    await expect(definition(page, "AA 通常の文字(4.5:1以上)")).toHaveText("不合格");
+    await expect(definition(page, "AA 大きな文字(3:1以上)")).toHaveText("合格");
+
+    await background.fill("#ffff");
+    await expect(definition(page, "コントラスト比")).toHaveText("4.47:1");
+    await background.fill("white");
+    await expect(errorAlert(page)).toContainText("背景色: 「white」はカラーコードとして読めません");
+    await expect(definition(page, "コントラスト比")).toHaveCount(0);
+  });
+});
