@@ -47,6 +47,17 @@ describe("decodeHtml", () => {
     });
   });
 
+  it("0x80〜0x9F の数値文字参照はブラウザと同じく Windows-1252 の文字として戻す", () => {
+    expect(decodeHtml("&#150;&#x92;&#128;&#133;&#X9F;")).toEqual({
+      ok: true,
+      text: "\u2013\u2019\u20ac\u2026\u0178",
+    });
+  });
+
+  it("Windows-1252 に対応する文字のない 0x81 などはそのまま戻す", () => {
+    expect(decodeHtml("&#x81;&#141;")).toEqual({ ok: true, text: "\u0081\u008d" });
+  });
+
   it("エンコード結果をデコードすると元に戻る", () => {
     const source = `<script>alert("x & 'y'")</script> 東京👍`;
     for (const nonAscii of [false, true]) {
