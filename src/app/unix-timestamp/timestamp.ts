@@ -77,7 +77,7 @@ export const parseTimestamp = (
 
 const pad = (n: number, width = 2) => String(n).padStart(width, "0");
 
-interface WallTime {
+export interface WallTime {
   year: number;
   month: number;
   day: number;
@@ -87,19 +87,31 @@ interface WallTime {
   millisecond: number;
 }
 
+// Intl.DateTimeFormat は作るのに時間がかかるので、タイムゾーンごとに使い回す
+// (cron の次回実行の計算では何百回も呼ぶ)
+const wallTimeFormats = new Map<string, Intl.DateTimeFormat>();
+const wallTimeFormat = (timeZone: string): Intl.DateTimeFormat => {
+  let format = wallTimeFormats.get(timeZone);
+  if (!format) {
+    format = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      era: "short",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+    });
+    wallTimeFormats.set(timeZone, format);
+  }
+  return format;
+};
+
 // 指定したタイムゾーンでの年月日・時刻を返す
-const toWallTime = (date: Date, timeZone: string): WallTime => {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    era: "short",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    second: "numeric",
-  }).formatToParts(date);
+export const toWallTime = (date: Date, timeZone: string): WallTime => {
+  const parts = wallTimeFormat(timeZone).formatToParts(date);
   const get = (type: Intl.DateTimeFormatPartTypes) =>
     Number(parts.find((p) => p.type === type)?.value);
   const era = parts.find((p) => p.type === "era")?.value;
@@ -116,7 +128,7 @@ const toWallTime = (date: Date, timeZone: string): WallTime => {
   };
 };
 
-const wallTimeToUtcMs = (w: WallTime): number => {
+export const wallTimeToUtcMs = (w: WallTime): number => {
   const date = new Date(0);
   date.setUTCFullYear(w.year, w.month - 1, w.day);
   date.setUTCHours(w.hour, w.minute, w.second, w.millisecond);
@@ -124,7 +136,7 @@ const wallTimeToUtcMs = (w: WallTime): number => {
 };
 
 // そのタイムゾーンの UTC からのずれ(ミリ秒)。日本なら +9時間
-const timeZoneOffsetMs = (date: Date, timeZone: string): number =>
+export const timeZoneOffsetMs = (date: Date, timeZone: string): number =>
   wallTimeToUtcMs(toWallTime(date, timeZone)) - date.getTime();
 
 export const formatOffset = (date: Date, timeZone: string): string => {

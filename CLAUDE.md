@@ -22,7 +22,7 @@ E2E tests (Playwright, `playwright.config.ts`) live in `e2e/` and run against `o
 
 ## Architecture
 
-This is a Next.js (App Router) collection of small, independent developer utility tools ("デベロッパーツール"), deployed at https://dev-tools.nulltemp.com. Currently available tools: 文字数カウンター (`src/app/char-count`), JSON整形 (`src/app/json-formatter`), JWTデコーダー (`src/app/jwt-decoder`), Unixタイムスタンプ変換 (`src/app/unix-timestamp`), Base64エンコード・デコード (`src/app/base64`), URLエンコード・デコード (`src/app/url-encode`), HTMLエスケープ (`src/app/html-escape`), UUID生成 (`src/app/uuid`), パスワード生成 (`src/app/password`), ハッシュ生成 (`src/app/hash`), テキスト差分 (`src/app/diff`), 正規表現テスター (`src/app/regex`), 進数変換 (`src/app/base-convert`), and カラーコード変換 (`src/app/color`).
+This is a Next.js (App Router) collection of small, independent developer utility tools ("デベロッパーツール"), deployed at https://dev-tools.nulltemp.com. Currently available tools: 文字数カウンター (`src/app/char-count`), JSON整形 (`src/app/json-formatter`), JWTデコーダー (`src/app/jwt-decoder`), Unixタイムスタンプ変換 (`src/app/unix-timestamp`), Base64エンコード・デコード (`src/app/base64`), URLエンコード・デコード (`src/app/url-encode`), HTMLエスケープ (`src/app/html-escape`), UUID生成 (`src/app/uuid`), パスワード生成 (`src/app/password`), ハッシュ生成 (`src/app/hash`), テキスト差分 (`src/app/diff`), 正規表現テスター (`src/app/regex`), 進数変換 (`src/app/base-convert`), カラーコード変換 (`src/app/color`), and cron式の解説 (`src/app/cron`; `cron.ts` parses a 5-field Vixie-cron expression, describes it in Japanese and computes the next runs in a time zone with `nextRuns`, reusing `unix-timestamp/timestamp.ts`'s exported `toWallTime`/`timeZoneOffsetMs`, searching at most `MAX_SEARCH_YEARS` ahead so impossible dates like Feb 30 end).
 
 - **Adding a new tool**:
   1. create `src/app/<tool-name>/page.tsx` (client component)

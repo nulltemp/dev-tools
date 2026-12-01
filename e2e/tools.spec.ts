@@ -638,3 +638,33 @@ test.describe("カラーコード変換", () => {
     await expect(definition(page, "コントラスト比")).toHaveCount(0);
   });
 });
+
+test.describe("cron式の解説", () => {
+  test("意味と次の実行日時をタイムゾーンを変えて表示し、不正な式はエラーにする", async ({ page }) => {
+    // 2026-12-01 09:00 (日本時間、火曜日)
+    await page.clock.setFixedTime(new Date("2026-12-01T00:00:00Z"));
+    await page.goto("/cron");
+    const input = page.getByLabel("cron式", { exact: true });
+    await input.fill("*/15 9-18 * * 1-5");
+    await expect(page.getByText("毎週月〜金曜日、9時〜18時台の15分ごと")).toBeVisible();
+    const runs = page.getByRole("list", { name: "次の実行日時" }).getByRole("listitem");
+    await expect(runs).toHaveCount(10);
+    await expect(runs.first()).toHaveText("2026-12-01 09:15 (+09:00、15分後)");
+
+    await page.getByRole("button", { name: "UTC" }).click();
+    await expect(page.getByText("次の実行日時(UTC)")).toBeVisible();
+    // UTC の 9:00 は日本時間の 18:00
+    await expect(runs.first()).toHaveText("2026-12-01 09:00 (+00:00、9時間後)");
+
+    await input.fill("@daily");
+    await expect(page.getByText("= 0 0 * * *")).toBeVisible();
+
+    await input.fill("0 0 30 2 *");
+    await expect(page.locator(".MuiAlert-colorInfo")).toContainText("50年以内に実行される日時がありません");
+
+    await input.fill("0 24 * * *");
+    await expect(errorAlert(page)).toContainText("時(2つ目のフィールド)");
+    await input.fill("");
+    await expect(errorAlert(page)).toHaveCount(0);
+  });
+});
