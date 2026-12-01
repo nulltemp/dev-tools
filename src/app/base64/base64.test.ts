@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   decodeBase64,
+  decodeLegacyText,
   downloadFileName,
   encodeBase64,
   encodeBase64Bytes,
@@ -79,6 +80,71 @@ describe("decodeBase64", () => {
   it("UTF-8 として読めないバイト列はエラーにする", () => {
     // 0xff 0xfe
     expect(decodeBase64("//4=")).toMatchObject({ ok: false });
+  });
+});
+
+describe("decodeBase64 の BOM", () => {
+  it("先頭の BOM を取り除かずに残し、bom: true を返す", () => {
+    // EF BB BF + "hi"
+    const result = decodeBase64("77u/aGk=");
+    expect(result).toMatchObject({ ok: true, text: "\uFEFFhi", bom: true });
+    expect(result.bytes).toHaveLength(5);
+  });
+
+  it("BOM 付きの結果をエンコードし直すと元の Base64 に戻る", () => {
+    const result = decodeBase64("77u/aGk=");
+    if (!result.ok) throw new Error("decode failed");
+    expect(encodeBase64(result.text)).toBe("77u/aGk=");
+  });
+
+  it("BOM がなければ bom: false", () => {
+    expect(decodeBase64("aGk=")).toMatchObject({ ok: true, text: "hi", bom: false });
+  });
+
+  it("途中の U+FEFF は BOM とみなさない", () => {
+    expect(decodeBase64(encodeBase64("a\uFEFF"))).toMatchObject({
+      ok: true,
+      text: "a\uFEFF",
+      bom: false,
+    });
+  });
+});
+
+describe("decodeBase64 の Shift_JIS・EUC-JP", () => {
+  it("Shift_JIS のテキストを読む", () => {
+    // Shift_JIS の「あ」= 82 A0
+    expect(decodeBase64("gqA=")).toMatchObject({
+      ok: false,
+      legacyTexts: [{ encoding: "Shift_JIS", text: "あ" }],
+    });
+    // 「日本語」= 93 FA 96 7B 8C EA
+    expect(decodeBase64("k/qWe4zq")).toMatchObject({
+      legacyTexts: [{ encoding: "Shift_JIS", text: "日本語" }],
+    });
+  });
+
+  it("EUC-JP のテキストを、半角カタカナとして読めてしまう Shift_JIS より先に並べる", () => {
+    // EUC-JP の「あいう」= A4 A2 A4 A4 A4 A6(Shift_JIS では半角カタカナ「､｢､､､ｦ」)
+    const result = decodeBase64(encodeBase64Bytes(new Uint8Array([0xa4, 0xa2, 0xa4, 0xa4, 0xa4, 0xa6])));
+    expect(result.legacyTexts?.[0]).toEqual({ encoding: "EUC-JP", text: "あいう" });
+  });
+
+  it("改行は残す", () => {
+    expect(decodeLegacyText(new Uint8Array([0x82, 0xa0, 0x0d, 0x0a, 0x82, 0xa2]))).toEqual([
+      { encoding: "Shift_JIS", text: "あ\r\nい" },
+    ]);
+  });
+
+  it("制御文字を含むバイト列や画像はテキストとみなさない", () => {
+    expect(decodeBase64("//4A").legacyTexts).toEqual([]);
+    expect(decodeLegacyText(new Uint8Array([0x82, 0xa0, 0x00]))).toEqual([]);
+    expect(decodeLegacyText(new Uint8Array([0x82, 0xa0]), "image/png")).toEqual([]);
+    expect(decodeLegacyText(new Uint8Array([0x82, 0xa0]), "text/plain")).toHaveLength(1);
+    expect(decodeBase64("iVBORw0KGgo=").legacyTexts).toEqual([]);
+  });
+
+  it("Base64 として不正なら legacyTexts は返さない", () => {
+    expect(decodeBase64("aGVs*")).not.toHaveProperty("legacyTexts");
   });
 });
 

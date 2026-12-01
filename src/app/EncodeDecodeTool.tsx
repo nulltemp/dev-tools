@@ -13,9 +13,10 @@ import CodeBlock from "./CodeBlock";
 import { monoInput } from "./inputStyles";
 
 // 変換できないときの error は Alert で出す。severity: "info" と details で、
-// エラーではない別の表示(Base64 のバイナリのデコード結果など)にもできる
+// エラーではない別の表示(Base64 のバイナリのデコード結果など)にもできる。
+// 変換できたときの notice は、結果の上に情報として出す(Base64 の BOM の有無など)
 export type ConvertResult =
-  | { ok: true; text: string }
+  | { ok: true; text: string; notice?: string }
   | { ok: false; error: string; severity?: "error" | "info"; details?: React.ReactNode };
 
 type Mode = "encode" | "decode";
@@ -106,6 +107,7 @@ export default function EncodeDecodeTool({
       )}
       {result?.ok && (
         <>
+          {result.notice && <Alert severity="info">{result.notice}</Alert>}
           <CodeBlock
             title={`${MODE_LABELS[mode]}結果`}
             text={result.text}

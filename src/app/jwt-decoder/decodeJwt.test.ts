@@ -53,6 +53,19 @@ describe("decodeBase64UrlSegment", () => {
     });
   });
 
+  it("先頭のBOMを黙って取り除かずエラーにする", () => {
+    const encoded = Buffer.from([0xef, 0xbb, 0xbf, 0x7b, 0x7d]).toString("base64url");
+    expect(decodeBase64UrlSegment(encoded)).toEqual({
+      ok: false,
+      reason: "先頭にBOM(EF BB BF)が付いています(JWTのJSONにはBOMを付けられません)",
+    });
+  });
+
+  it("途中のU+FEFFはそのまま残す", () => {
+    const encoded = Buffer.from('"a\uFEFFb"', "utf8").toString("base64url");
+    expect(decodeBase64UrlSegment(encoded)).toEqual({ ok: true, text: '"a\uFEFFb"' });
+  });
+
   it("不正なUTF-8を置換文字にせず失敗する", () => {
     const encoded = Buffer.from([0x22, 0xff, 0x22]).toString("base64url");
     expect(decodeBase64UrlSegment(encoded)).toEqual({
@@ -210,6 +223,14 @@ describe("decodeJwt", () => {
     expect(decodeJwt(`${encode({ alg: "HS256" })}.e30 .x`, NOW)).toEqual({
       ok: false,
       error: "ペイロード: Base64URLで使えない文字(空白)が含まれています",
+    });
+  });
+
+  it("BOM付きのペイロードはペイロードのエラーと分かる", () => {
+    const payload = Buffer.from("\uFEFF{}", "utf8").toString("base64url");
+    expect(decodeJwt(`${encode({ alg: "HS256" })}.${payload}.x`, NOW)).toEqual({
+      ok: false,
+      error: "ペイロード: 先頭にBOM(EF BB BF)が付いています(JWTのJSONにはBOMを付けられません)",
     });
   });
 

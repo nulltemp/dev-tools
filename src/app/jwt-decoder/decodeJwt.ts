@@ -56,8 +56,19 @@ export const decodeBase64UrlSegment = (segment: string): SegmentDecodeResult => 
   const base64 = segment.replace(/-/g, "+").replace(/_/g, "/");
   const binary = atob(base64 + "=".repeat((4 - (base64.length % 4)) % 4));
   const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  // JSON(RFC 8259)には BOM を付けてはならない。TextDecoder は既定で先頭の BOM を黙って
+  // 取り除くので、ignoreBOM で残したうえで、BOM 付きのヘッダー・ペイロードはエラーにする
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    return {
+      ok: false,
+      reason: "先頭にBOM(EF BB BF)が付いています(JWTのJSONにはBOMを付けられません)",
+    };
+  }
   try {
-    return { ok: true, text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+    return {
+      ok: true,
+      text: new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes),
+    };
   } catch {
     return { ok: false, reason: "デコード結果がUTF-8のテキストではありません" };
   }

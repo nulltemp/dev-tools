@@ -175,6 +175,26 @@ test.describe("Base64エンコード・デコード", () => {
     expect(externalRequests.filter((url) => url.includes("iVBORw0KGgr"))).toEqual([]);
   });
 
+  test("先頭の BOM を残して知らせ、エンコードし直すと元に戻る", async ({ page }) => {
+    await page.goto("/base64");
+    await page.getByRole("button", { name: "デコード", exact: true }).click();
+    await page.getByLabel("デコードするテキスト").fill("77u/aGk=");
+    await expect(page.locator(".MuiAlert-colorInfo")).toContainText("BOM(EF BB BF)があります");
+    await page.getByRole("button", { name: "結果を入力にしてエンコード" }).click();
+    await expect(resultBlock(page, "エンコード結果").locator("pre")).toHaveText("77u/aGk=");
+  });
+
+  test("Shift_JIS のテキストを読み、16進ダンプも表示する", async ({ page }) => {
+    await page.goto("/base64");
+    await page.getByRole("button", { name: "デコード", exact: true }).click();
+    await page.getByLabel("デコードするテキスト").fill("k/qWe4zq");
+    await expect(errorAlert(page)).toHaveCount(0);
+    await expect(resultBlock(page, "Shift_JISとして読んだ結果").locator("pre")).toHaveText("日本語");
+    await expect(resultBlock(page, "16進ダンプ").locator("pre")).toHaveText(
+      "00000000  93 fa 96 7b 8c ea"
+    );
+  });
+
   test("バイナリのデコード結果を16進ダンプで表示し、ファイルとして保存できる", async ({ page }) => {
     await page.goto("/base64");
     await page.getByRole("button", { name: "デコード", exact: true }).click();
