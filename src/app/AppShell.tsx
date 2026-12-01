@@ -83,9 +83,16 @@ function DrawerContent({ onNavigate }: { onNavigate?: () => void }) {
           p: 2,
           display: "flex",
           flexDirection: "column",
-          gap: 0.5,
           fontSize: "0.8125rem",
-          "& a": { color: "text.secondary", textDecoration: "none" },
+          // 文字の高さだけだとリンクが小さく近すぎるので、押せる範囲を高さ 24px 以上にする(WCAG 2.5.8)
+          "& a": {
+            color: "text.secondary",
+            textDecoration: "none",
+            minHeight: 24,
+            display: "inline-flex",
+            alignItems: "center",
+            alignSelf: "flex-start",
+          },
           "& a:hover": { color: "primary.main", textDecoration: "underline" },
         }}
       >
