@@ -18,9 +18,9 @@
     "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@mui/icons-material": "^9.5.0",
+    "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.5.0",
-    "@mui/material-nextjs": "^9.5.0",
+    "@mui/material-nextjs": "^9.6.0",
     "@next/third-parties": "^16.4.6",
     "next": "16.4.6",
     "react": "^19.2.1",
@@ -35,7 +35,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.4.6",
     "typescript": "^5",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }
