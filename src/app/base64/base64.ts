@@ -1,8 +1,57 @@
+// UTF-8 以外の日本語の文字コードで読んだ結果
+export type LegacyText = { encoding: LegacyEncoding; text: string };
+export type LegacyEncoding = "Shift_JIS" | "EUC-JP";
+
 export type DecodeBase64Result =
-  | { ok: true; text: string; bytes: Uint8Array; mimeType?: string }
-  // Base64 としては正しいが、UTF-8 のテキストとして読めない(画像などのバイナリ)
-  | { ok: false; error: string; bytes: Uint8Array; mimeType?: string }
-  | { ok: false; error: string; bytes?: undefined; mimeType?: undefined };
+  // bom: 先頭に UTF-8 の BOM(EF BB BF)がある。text は BOM(U+FEFF)を含めたまま
+  | {
+      ok: true;
+      text: string;
+      bytes: Uint8Array;
+      mimeType?: string;
+      bom: boolean;
+      legacyTexts?: undefined;
+    }
+  // Base64 としては正しいが、UTF-8 のテキストとして読めない(画像などのバイナリ、
+  // Shift_JIS などのテキスト)。legacyTexts は Shift_JIS・EUC-JP として読めた結果
+  | {
+      ok: false;
+      error: string;
+      bytes: Uint8Array;
+      mimeType?: string;
+      legacyTexts: LegacyText[];
+    }
+  | { ok: false; error: string; bytes?: undefined; mimeType?: undefined; legacyTexts?: undefined };
+
+const LEGACY_ENCODINGS: { encoding: LegacyEncoding; label: string }[] = [
+  { encoding: "Shift_JIS", label: "shift_jis" },
+  { encoding: "EUC-JP", label: "euc-jp" },
+];
+
+// 半角カタカナ(U+FF61〜U+FF9F)の数。EUC-JP の「あ」(A4 A2)は Shift_JIS としても
+// 半角カタカナ2文字「､｢」として読めてしまうので、少ないほうをもっともらしいとみなす
+const countHalfwidthKana = (text: string): number =>
+  (text.match(/[\uff61-\uff9f]/g) ?? []).length;
+
+// UTF-8 として読めないバイト列を Shift_JIS・EUC-JP として読んでみる。
+// どちらの文字コードでも、たまたま読めてしまうバイナリは多いので、
+// 画像などと分かっているときや、改行・タブ以外の制御文字が出てきたときはテキストとみなさない。
+// 読めたものは、もっともらしい順(半角カタカナの少ない順)に並べる
+export const decodeLegacyText = (bytes: Uint8Array, mimeType?: string): LegacyText[] => {
+  if (bytes.length === 0) return [];
+  if (mimeType && !mimeType.startsWith("text/")) return [];
+  const results: LegacyText[] = [];
+  for (const { encoding, label } of LEGACY_ENCODINGS) {
+    try {
+      const text = new TextDecoder(label, { fatal: true }).decode(bytes);
+      if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) continue;
+      results.push({ encoding, text });
+    } catch {
+      // この文字コードとしては読めない
+    }
+  }
+  return results.sort((a, b) => countHalfwidthKana(a.text) - countHalfwidthKana(b.text));
+};
 
 const bytesToBinary = (bytes: Uint8Array): string => {
   // 大きな入力で引数の数の上限を超えないよう、少しずつ文字列にする
@@ -59,13 +108,17 @@ export const decodeBase64 = (input: string): DecodeBase64Result => {
   const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
   const mimeType = declaredMime ?? sniffMimeType(bytes);
   try {
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    return { ok: true, text, bytes, ...(mimeType && { mimeType }) };
+    // TextDecoder は既定で先頭の BOM を黙って取り除くので、ignoreBOM で残す
+    // (残さないと、結果をエンコードし直したときに元の Base64 に戻らない)
+    const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    const bom = text.startsWith("\uFEFF");
+    return { ok: true, text, bytes, bom, ...(mimeType && { mimeType }) };
   } catch {
     return {
       ok: false,
       error: "デコード結果がUTF-8のテキストではありません(画像などのバイナリデータの可能性があります)",
       bytes,
+      legacyTexts: decodeLegacyText(bytes, mimeType),
       ...(mimeType && { mimeType }),
     };
   }

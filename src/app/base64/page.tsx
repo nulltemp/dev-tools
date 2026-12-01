@@ -1,4 +1,5 @@
 "use client";
+import CodeBlock from "../CodeBlock";
 import EncodeDecodeTool from "../EncodeDecodeTool";
 import ToolPage from "../ToolPage";
 import { findTool } from "../tools";
@@ -14,7 +15,7 @@ export default function Base64Page() {
     <ToolPage
       title={name}
       guide={toolGuides["/base64"]}
-      description={`${description}。テキストは UTF-8 として扱い、画像などのファイルも変換できます。入力はブラウザ内で変換され、送信されません。`}
+      description={`${description}。テキストは UTF-8 として扱い(デコードでは Shift_JIS・EUC-JP も読めます)、画像などのファイルも変換できます。入力はブラウザ内で変換され、送信されません。`}
     >
       <EncodeDecodeTool
         encode={(text, urlSafe) => ({ ok: true, text: encodeBase64(text, { urlSafe }) })}
@@ -22,12 +23,38 @@ export default function Base64Page() {
         // テキストとして読めないときは、バイナリとして中身の確認と保存ができるようにする
         decode={(text) => {
           const result = decodeBase64(text);
-          if (result.ok || !result.bytes) return result;
+          if (result.ok) {
+            return {
+              ok: true,
+              text: result.text,
+              ...(result.bom && {
+                notice:
+                  "先頭に BOM(EF BB BF)があります。結果の先頭に見えない文字(U+FEFF)として残しています",
+              }),
+            };
+          }
+          if (!result.bytes) return result;
+          const { legacyTexts } = result;
           return {
             ok: false,
             severity: "info",
-            error: "UTF-8のテキストではないため、バイナリデータとして表示しています",
-            details: <BinaryResult bytes={result.bytes} mimeType={result.mimeType} />,
+            error:
+              legacyTexts.length > 0
+                ? `UTF-8のテキストではないため、${legacyTexts.map((t) => t.encoding).join("・")}として読んだ結果とバイナリデータとして表示しています`
+                : "UTF-8のテキストではないため、バイナリデータとして表示しています",
+            details: (
+              <>
+                {legacyTexts.map(({ encoding, text }) => (
+                  <CodeBlock
+                    key={encoding}
+                    title={`${encoding}として読んだ結果`}
+                    text={text}
+                    copyLabel={`${encoding}として読んだ結果をコピー`}
+                  />
+                ))}
+                <BinaryResult bytes={result.bytes} mimeType={result.mimeType} />
+              </>
+            ),
           };
         }}
         option={{ label: "URLセーフ(Base64URL)", appliesTo: ["encode"] }}
