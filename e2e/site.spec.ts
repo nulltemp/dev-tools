@@ -48,6 +48,20 @@ test.describe("サイト全体", () => {
     await expect(link).toHaveAttribute("target", "_blank");
   });
 
+  test("新しいタブで開くリンクは、そのことを読み上げる", async ({ page }) => {
+    // WCAG G201(#83)。隠れた要素にはアクセシブルな名前がないので、狭い画面ではメニューを開いて表示中のリンクを見る
+    for (const href of [...pages.map((p) => p.href), "/404.html"]) {
+      await page.goto(href);
+      await openNav(page);
+      const links = page.locator('a[target="_blank"]').filter({ visible: true });
+      // サイドバーのフッターに Ko-fi と GitHub がある
+      expect(await links.count(), href).toBeGreaterThanOrEqual(2);
+      for (const link of await links.all()) {
+        await expect(link, href).toHaveAccessibleName(/新しいタブ/);
+      }
+    }
+  });
+
   test("最初の Tab でスキップリンクにフォーカスし、Enter で本文に移る", async ({ page }) => {
     await page.goto(tools[0].href);
     const skip = page.getByRole("link", { name: "本文へスキップ" });
