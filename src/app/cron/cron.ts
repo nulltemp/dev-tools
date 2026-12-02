@@ -203,21 +203,47 @@ const describeField = (
   stepUnit: string
 ) => field.items.map((item) => describeItem(item, format, every, stepUnit)).join("・");
 
-const describeWeekdays = (field: CronField): string =>
-  field.items
-    .map((item) => {
-      const name = (n: number) => WEEKDAY_JA[n % 7];
-      // 「*」は日〜土(7 の日曜日は 0 と重なるので数えない)
-      const end = item.all ? 6 : item.end;
-      if (item.step !== 1) {
-        return Array.from(
-          { length: Math.floor((end - item.start) / item.step) + 1 },
-          (_, i) => name(item.start + i * item.step)
-        ).join("・");
-      }
-      return item.start === end ? name(item.start) : `${name(item.start)}〜${name(end)}`;
-    })
-    .join("・") + "曜日";
+// 0〜6 の曜日を、3日以上続くところは「月〜金」、それ以外は「土・日」のようにまとめる。
+// 週をまたいで続く曜日(金・土・日)は「金〜日」とし、全曜日は「日〜土」
+const describeWeekdayValues = (values: Set<number>): string[] => {
+  const sorted = [...values].sort((a, b) => a - b);
+  // 前の曜日が含まれない最初の曜日から並べる(全曜日なら日曜日から)
+  const first = sorted.find((d) => !values.has((d + 6) % 7)) ?? 0;
+  const days = [...sorted.filter((d) => d >= first), ...sorted.filter((d) => d < first)];
+  const parts: string[] = [];
+  for (let i = 0; i < days.length; ) {
+    let j = i;
+    while (j + 1 < days.length && days[j + 1] === (days[j] + 1) % 7) j++;
+    if (j - i >= 2) parts.push(`${WEEKDAY_JA[days[i]]}〜${WEEKDAY_JA[days[j]]}`);
+    else parts.push(...days.slice(i, j + 1).map((d) => WEEKDAY_JA[d]));
+    i = j + 1;
+  }
+  return parts;
+};
+
+const describeWeekdays = (field: CronField): string => {
+  // 7 も日曜日なので、7 を含む項目があると項目ごとの言葉では日曜日が重なったり
+  // 「日〜日」になったりする(#84)。そのときは値(0〜6、7 は 0 にまとめてある)から言葉にする
+  if (field.items.some((item) => !item.all && item.end === 7)) {
+    return describeWeekdayValues(field.values).join("・") + "曜日";
+  }
+  return (
+    field.items
+      .map((item) => {
+        const name = (n: number) => WEEKDAY_JA[n % 7];
+        // 「*」は日〜土(7 の日曜日は 0 と重なるので数えない)
+        const end = item.all ? 6 : item.end;
+        if (item.step !== 1) {
+          return Array.from(
+            { length: Math.floor((end - item.start) / item.step) + 1 },
+            (_, i) => name(item.start + i * item.step)
+          ).join("・");
+        }
+        return item.start === end ? name(item.start) : `${name(item.start)}〜${name(end)}`;
+      })
+      .join("・") + "曜日"
+  );
+};
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
