@@ -6,7 +6,7 @@ export const PRIVACY_POLICY_URL = "https://nulltemp.com/privacy/";
 export const KOFI_URL = "https://ko-fi.com/nulltemp";
 export const GITHUB_URL = "https://github.com/nulltemp/dev-tools";
 export const SITE_DESCRIPTION =
-  "JSON整形、JWTデコーダー、Base64(画像・data URL)・URLエンコード、HTMLエスケープ、UUID・パスワード生成、ハッシュ生成(SHA-256)、Unixタイムスタンプ変換、テキスト差分、正規表現テスター、進数変換(2進数・16進数)、カラーコード変換(HEX・RGB・HSL・コントラスト比)、cron式の解説など、開発に便利なツール集";
+  "JSON整形、JWTデコーダー、Base64(画像・data URL)・URLエンコード、HTMLエスケープ、UUID・パスワード生成、ハッシュ生成(SHA-256)、Unixタイムスタンプ変換、テキスト差分、正規表現テスター、進数変換(2進数・16進数)、カラーコード変換(HEX・RGB・HSL・コントラスト比)、cron式の解説、全角・半角変換など、開発に便利なツール集";
 
 // 静的ホスティングで Content-Type が正しく付くよう拡張子付きの静的画像を使う
 export const OG_IMAGE = {
@@ -95,12 +95,17 @@ export const tools: Tool[] = [
     name: "カラーコード変換",
     description:
       "カラーコードをHEX・RGB・HSLに相互に変換し、文字色と背景色のコントラスト比(WCAG)を確かめます",
-  },  {
+  },
+  {
     href: "/cron",
     name: "cron式の解説",
     description: "cron式の意味を日本語で説明し、次の実行日時を一覧にします",
   },
-
+  {
+    href: "/zenkaku-hankaku",
+    name: "全角・半角変換",
+    description: "英数字・記号・スペース・カタカナを、種類を選んで全角から半角、半角から全角に変換します",
+  },
 ];
 
 export const findTool = (href: string): Tool => {
