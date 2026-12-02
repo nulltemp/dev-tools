@@ -668,3 +668,26 @@ test.describe("cron式の解説", () => {
     await expect(errorAlert(page)).toHaveCount(0);
   });
 });
+
+test.describe("全角・半角変換", () => {
+  test("全角を半角に、半角を全角に変換し、対象の種類を選べる", async ({ page }) => {
+    await page.goto("/zenkaku-hankaku");
+    await page.getByLabel("全角→半角に変換するテキスト").fill("ＡＢＣ１２３！　ガパ￥");
+    const result = resultBlock(page, "変換結果").locator("pre");
+    await expect(result).toHaveText("ABC123! ｶﾞﾊﾟ￥");
+
+    await page.getByLabel("カタカナ").uncheck();
+    await expect(result).toHaveText("ABC123! ガパ￥");
+
+    await page.getByRole("button", { name: "半角→全角" }).click();
+    await page.getByLabel("カタカナ").check();
+    await page.getByLabel("半角→全角に変換するテキスト").fill("A1 ｶﾞﾊﾟｳﾞﾞ");
+    await expect(result).toHaveText("Ａ１　ガパヴﾞ");
+
+    for (const label of ["英数字", "記号", "スペース", "カタカナ"]) {
+      await page.getByLabel(label).uncheck();
+    }
+    await expect(errorAlert(page)).toContainText("1つ以上選んでください");
+    await expect(resultBlock(page, "変換結果")).toHaveCount(0);
+  });
+});
