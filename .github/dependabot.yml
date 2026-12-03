@@ -9,6 +9,15 @@ updates:
       # マイナー・パッチ更新は 1 つの PR にまとめる。メジャー更新は個別の PR になる
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # @types/node のメジャーは Node のメジャーに合わせる。.node-version・engines(Node 24)と
+      # 一緒に手で上げる(新しいメジャーの型では、Node 24 にない API を使っても型チェックで気付けない、#90)
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # TypeScript のメジャーは、eslint-config-next が使う typescript-eslint が対応するまで上げない。
+      # 対応したらこの項目を消して手で上げる(#18・#90)
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
