@@ -5,11 +5,27 @@ interface Options {
   form?: boolean;
 }
 
-// encodeURIComponent と同じく、英数字と - _ . ! ~ * ' ( ) 以外をすべてパーセントエンコードする
+// encodeURIComponent が残す記号のうち、フォーム形式(WHATWG URL Standard の
+// application/x-www-form-urlencoded、URLSearchParams やフォームの送信と同じ)ではエンコードするもの。
+// フォーム形式で残るのは英数字と * - . _ だけ(#88)
+const FORM_EXTRA_CHARS = /[!'()~]/g;
+
+// 通常は encodeURIComponent と同じく、英数字と - _ . ! ~ * ' ( ) 以外をすべてパーセントエンコードする。
+// フォーム形式は URLSearchParams と同じ結果にする。ただし URLSearchParams は対になっていない
+// サロゲートを U+FFFD に置き換えてしまうので使わず、encodeURIComponent の結果を置き換えて作る
 export const encodeUrl = (text: string, { form = false }: Options = {}): UrlConvertResult => {
   try {
     const encoded = encodeURIComponent(text);
-    return { ok: true, text: form ? encoded.replace(/%20/g, "+") : encoded };
+    if (!form) return { ok: true, text: encoded };
+    return {
+      ok: true,
+      text: encoded
+        .replace(/%20/g, "+")
+        .replace(
+          FORM_EXTRA_CHARS,
+          (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`
+        ),
+    };
   } catch {
     // 対になっていないサロゲート(壊れた絵文字など)は UTF-8 にできない
     return { ok: false, error: "UTF-8に変換できない文字が含まれています" };

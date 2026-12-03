@@ -104,7 +104,8 @@ export const toolGuides: Record<string, ToolGuide> = {
   "/url-encode": {
     usage: [
       "「エンコード」を選んでテキストを入力すると、URLに使えない文字や日本語を %XX の形式に変換します。「デコード」を選ぶと元の文字列に戻します。",
-      "HTMLフォームの送信データ(application/x-www-form-urlencoded)を扱うときは、「スペースを「+」で表す」にチェックを入れます。",
+      "エンコードの結果は、通常は JavaScript の encodeURIComponent と同じです(英数字と - _ . ! ~ * ' ( ) はそのまま残ります)。",
+      "HTMLフォームの送信データ(application/x-www-form-urlencoded)を扱うときは、「スペースを「+」で表す」にチェックを入れます。このときはブラウザのフォーム送信や URLSearchParams と同じく、! ' ( ) ~ も %21 %27 %28 %29 %7E にエンコードし、そのまま残すのは英数字と * - . _ だけです。",
     ],
     terms: [
       {

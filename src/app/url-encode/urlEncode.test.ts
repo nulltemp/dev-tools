@@ -17,8 +17,36 @@ describe("encodeUrl", () => {
     expect(encodeUrl("a b+c", { form: true })).toEqual({ ok: true, text: "a+b%2Bc" });
   });
 
+  it("フォーム形式では ! ' ( ) ~ もエンコードし、* - . _ は残す", () => {
+    expect(encodeUrl("it's (ok)! ~*a b-._", { form: true })).toEqual({
+      ok: true,
+      text: "it%27s+%28ok%29%21+%7E*a+b-._",
+    });
+  });
+
+  it("フォーム形式の結果は URLSearchParams と同じ", () => {
+    const samples = [
+      "it's (ok)! ~*a b",
+      "東京 a&b=c/d?#%+",
+      "aZ09-_.!~*'()",
+      " \t\n\r\u00a0",
+      "😀 é ü",
+      Array.from({ length: 0x80 }, (_, i) => String.fromCharCode(i)).join(""),
+    ];
+    for (const text of samples) {
+      const expected = new URLSearchParams([["", text]]).toString().slice(1);
+      expect(encodeUrl(text, { form: true })).toEqual({ ok: true, text: expected });
+    }
+  });
+
+  it("フォーム形式でない結果は encodeURIComponent と同じ", () => {
+    const text = "it's (ok)! ~*a b 東京";
+    expect(encodeUrl(text)).toEqual({ ok: true, text: encodeURIComponent(text) });
+  });
+
   it("対になっていないサロゲートはエラーにする", () => {
     expect(encodeUrl("\ud83d")).toMatchObject({ ok: false });
+    expect(encodeUrl("a b\udc00", { form: true })).toMatchObject({ ok: false });
   });
 });
 
