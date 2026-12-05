@@ -52,7 +52,7 @@ npm run test:e2e
 1. `src/app/<tool-name>/page.tsx` に新しいルートを作成する
 2. `src/app/tools.ts` の `tools` 配列にツール（`href`・`name`・`description`）を追加する（サイドバー・ホームのカード・サイトマップはここから自動生成されます）
 3. `src/app/<tool-name>/layout.tsx` を作成し、`export const metadata = toolMetadata("/<tool-name>");` でタイトル・canonical・OGPを設定し、`<JsonLd data={toolJsonLd("/<tool-name>")} />` で構造化データを出力する（既存ツールの `layout.tsx` を参照）
-4. `src/app/toolGuides.ts` にツールの使い方（`usage`）と用語の解説（`terms`）を追加し、`ToolPage` に `guide={toolGuides["/<tool-name>"]}` を渡す（ツールの下に解説として表示されます。`src/app/tools.test.ts` と `e2e/site.spec.ts` が全ツールに解説があることを確かめるので、ないとテストが失敗します）
+4. `src/app/toolGuides.ts` にツールの処理の流れ（`flow`）・使い方の手順（`usage`）・用語の解説（`terms`）を追加し、`ToolPage` に `guide={toolGuides["/<tool-name>"]}` を渡す（ツールの下に解説として表示されます。`src/app/tools.test.ts` と `e2e/site.spec.ts` が全ツールに解説があることを確かめるので、ないとテストが失敗します）
 
 あわせて、次のことも守ってください。
 
