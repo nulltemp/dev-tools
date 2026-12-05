@@ -259,6 +259,32 @@ test.describe("HTMLエスケープ", () => {
   });
 });
 
+test.describe("URL解析", () => {
+  test("URLを分解し、クエリパラメーターをデコードして並べる", async ({ page }) => {
+    await page.goto("/url-parse");
+    const input = page.getByLabel("解析するURL");
+    await input.fill("https://User@Example.com:8080/a%20b?q=%E3%81%82+x&a=1&a=2#top");
+
+    await expect(definition(page, "スキーム")).toHaveText("https");
+    await expect(definition(page, "ホスト名")).toHaveText("example.com");
+    await expect(definition(page, "ポート")).toHaveText("8080");
+    await expect(definition(page, "パス(デコード後)")).toHaveText("/a b");
+    await expect(definition(page, "フラグメント")).toHaveText("top");
+
+    const params = page.getByRole("table", { name: /クエリパラメーター/ });
+    await expect(page.getByRole("heading", { name: "クエリパラメーター(3件)" })).toBeVisible();
+    const rows = params.locator("tbody tr");
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator("td").nth(0)).toHaveText("q");
+    await expect(rows.nth(0).locator("td").nth(1)).toHaveText("あ x");
+    await expect(rows.nth(2).locator("td").nth(1)).toHaveText("2");
+
+    await input.fill("example.com/?a=1");
+    await expect(errorAlert(page)).toContainText("スキーム");
+    await expect(definition(page, "スキーム")).toHaveCount(0);
+  });
+});
+
 test.describe("UUID生成", () => {
   const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
   const V7_COMPACT_UPPER = /^[0-9A-F]{12}7[0-9A-F]{3}[89AB][0-9A-F]{15}$/;
@@ -298,6 +324,28 @@ test.describe("UUID生成", () => {
     await expect(resultBlock(page, /生成結果/)).toBeVisible();
     await page.getByRole("button", { name: "v7" }).click();
     await expect(resultBlock(page, /生成結果/)).toHaveCount(0);
+  });
+
+  test("UUIDを解析し、v7 の生成日時を表示する", async ({ page }) => {
+    await page.goto("/uuid");
+    const input = page.getByLabel("解析するUUID");
+    await input.fill("urn:uuid:017F22E2-79B0-7CC3-98C4-DC0C0C07398F");
+    await expect(definition(page, "正規化した表記")).toHaveText(
+      "017f22e2-79b0-7cc3-98c4-dc0c0c07398f"
+    );
+    await expect(definition(page, "バージョン")).toHaveText("v7(Unixミリ秒の時刻とランダム)");
+    await expect(definition(page, "バリアント")).toHaveText("RFC 9562(標準)");
+    // E2E のタイムゾーンは Asia/Tokyo
+    await expect(definition(page, "生成日時(Asia/Tokyo)")).toHaveText("2022-02-23 04:22:22");
+    await expect(definition(page, "生成日時(ISO 8601)")).toHaveText("2022-02-22T19:22:22Z");
+    await expect(definition(page, "Unixミリ秒")).toHaveText("1645557742000");
+
+    await input.fill("017f22e2-79b0-7cc3-98c4-dc0c0c07398g");
+    await expect(errorAlert(page)).toContainText("36文字目の「g」");
+    await expect(definition(page, "正規化した表記")).toHaveCount(0);
+
+    await input.fill("00000000-0000-0000-0000-000000000000");
+    await expect(definition(page, "種類")).toContainText("Nil UUID");
   });
 });
 

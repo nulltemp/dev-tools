@@ -144,12 +144,28 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
     },
   },
   {
+    name: "URL解析の結果",
+    path: "/url-parse",
+    fill: async (page) => {
+      await page.getByLabel("解析するURL").fill("https://example.com:8080/path?q=%E3%81%82&a=1#top");
+      await expect(page.getByRole("table", { name: /クエリパラメーター/ })).toBeVisible();
+    },
+  },
+  {
     name: "UUID生成の結果",
     path: "/uuid",
     fill: async (page) => {
       await page.getByLabel("個数").fill("3");
       await page.getByRole("button", { name: "生成", exact: true }).click();
       await expect(resultBlock(page, /生成結果/)).toBeVisible();
+    },
+  },
+  {
+    name: "UUIDの解析結果",
+    path: "/uuid",
+    fill: async (page) => {
+      await page.getByLabel("解析するUUID").fill("017f22e2-79b0-7cc3-98c4-dc0c0c07398f");
+      await expect(definition(page, "Unixミリ秒")).toHaveText("1645557742000");
     },
   },
   {

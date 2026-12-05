@@ -17,11 +17,7 @@ export const TIMESTAMP_UNIT_LABELS: Record<ResolvedTimestampUnit, string> = {
 };
 
 // Date で表せる範囲(1970-01-01 から前後1億日)
-// tsconfig の target が ES2017 で BigInt リテラル(0n など)を書けないため、BigInt() で作る
-const ZERO = BigInt(0);
-const ONE = BigInt(1);
-const TEN = BigInt(10);
-const MAX_MS = BigInt(8.64e15);
+const MAX_MS = 8_640_000_000_000_000n;
 
 // 1単位をミリ秒に直すときの 10 の指数(秒なら ×10³、ナノ秒なら ×10⁻⁶)
 const MS_EXPONENT: Record<ResolvedTimestampUnit, number> = {
@@ -46,7 +42,7 @@ const resolveAutoUnit = (value: number): ResolvedTimestampUnit =>
 // 負の数でも過去方向へ丸める整数の割り算
 const floorDiv = (a: bigint, b: bigint): bigint => {
   const q = a / b;
-  return a % b !== ZERO && a < ZERO !== b < ZERO ? q - ONE : q;
+  return a % b !== 0n && a < 0n !== b < 0n ? q - 1n : q;
 };
 
 export const parseTimestamp = (
@@ -65,9 +61,9 @@ export const parseTimestamp = (
   // (value = digits / 10^fracPart.length)
   const exponent = MS_EXPONENT[resolved];
   const digits = BigInt(sign + intPart + fracPart);
-  const numerator = digits * TEN ** BigInt(Math.max(exponent, 0));
-  const denominator = TEN ** BigInt(fracPart.length + Math.max(-exponent, 0));
-  const absNumerator = numerator < ZERO ? -numerator : numerator;
+  const numerator = digits * 10n ** BigInt(Math.max(exponent, 0));
+  const denominator = 10n ** BigInt(fracPart.length + Math.max(-exponent, 0));
+  const absNumerator = numerator < 0n ? -numerator : numerator;
   if (absNumerator > MAX_MS * denominator) {
     return { ok: false, error: "日時として表せる範囲を超えています" };
   }
