@@ -76,6 +76,20 @@ describe("toolGuides", () => {
     expect(guide?.terms.length).toBeGreaterThan(0);
   });
 
+  // 流れ図の枠と手順の見出しに収まるよう短く保つ(#99)
+  it.each(tools.map((t) => [t.href]))("%s の流れ図と手順の見出しが短い", (href) => {
+    const guide = toolGuides[href];
+    for (const label of [guide.flow.input, guide.flow.output]) {
+      expect(label.length).toBeGreaterThan(0);
+      expect(label.length).toBeLessThanOrEqual(20);
+    }
+    for (const { title, text } of guide.usage) {
+      expect(title.length).toBeLessThanOrEqual(20);
+      expect(title).not.toMatch(/。$/);
+      expect(text.length).toBeGreaterThan(0);
+    }
+  });
+
   it("ツール一覧にないページの解説はない", () => {
     const hrefs = new Set(tools.map((t) => t.href));
     expect(Object.keys(toolGuides).filter((href) => !hrefs.has(href))).toEqual([]);

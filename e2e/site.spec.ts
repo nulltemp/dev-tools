@@ -102,6 +102,9 @@ test.describe("サイト全体", () => {
       const guide = page.getByRole("complementary", { name: "使い方と用語の解説" });
       await expect(guide.getByRole("heading", { level: 2, name: "使い方" })).toBeVisible();
       await expect(guide.getByRole("heading", { level: 2, name: "用語の解説" })).toBeVisible();
+      const flow = guide.getByRole("list", { name: "処理の流れ" });
+      await expect(flow.getByRole("listitem")).toHaveCount(3);
+      await expect(guide.locator("ol li").nth(3)).toBeVisible();
       await expect(guide.locator("dt").first()).toBeVisible();
     });
   }
