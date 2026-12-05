@@ -97,7 +97,7 @@ export const entropyBits = (options: PasswordOptions): number => {
   if (!options.requireEach || options.length < sets.length) {
     return options.length * Math.log2(total);
   }
-  let count = BigInt(0);
+  let count = 0n;
   for (let mask = 0; mask < 1 << sets.length; mask++) {
     let excluded = 0;
     let size = 0;

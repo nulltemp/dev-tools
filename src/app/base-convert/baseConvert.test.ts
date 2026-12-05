@@ -20,39 +20,39 @@ describe("parseInteger", () => {
   });
 
   it("0 を読む", () => {
-    expect(value("0", 10)).toBe(BigInt(0));
-    expect(value("-0", 2)).toBe(BigInt(0));
-    expect(value("0x0", 16)).toBe(BigInt(0));
+    expect(value("0", 10)).toBe(0n);
+    expect(value("-0", 2)).toBe(0n);
+    expect(value("0x0", 16)).toBe(0n);
   });
 
   it("各進数を読む(16進数は大文字・小文字とも)", () => {
-    expect(value("1010", 2)).toBe(BigInt(10));
-    expect(value("777", 8)).toBe(BigInt(511));
-    expect(value("255", 10)).toBe(BigInt(255));
-    expect(value("fF", 16)).toBe(BigInt(255));
+    expect(value("1010", 2)).toBe(10n);
+    expect(value("777", 8)).toBe(511n);
+    expect(value("255", 10)).toBe(255n);
+    expect(value("fF", 16)).toBe(255n);
   });
 
   it("負の数と + 符号", () => {
-    expect(value("-255", 10)).toBe(-BigInt(255));
-    expect(value("- 0xff", 16)).toBe(-BigInt(255));
-    expect(value("+10", 2)).toBe(BigInt(2));
+    expect(value("-255", 10)).toBe(-255n);
+    expect(value("- 0xff", 16)).toBe(-255n);
+    expect(value("+10", 2)).toBe(2n);
   });
 
   it("2^64 を超える値も精度を落とさない", () => {
-    expect(value("18446744073709551617", 10)).toBe(BigInt(2) ** BigInt(64) + BigInt(1));
-    expect(value("1" + "0".repeat(100), 2)).toBe(BigInt(2) ** BigInt(100));
-    expect(formatInteger(BigInt(2) ** BigInt(64) + BigInt(1), 16)).toBe("10000000000000001");
+    expect(value("18446744073709551617", 10)).toBe(2n ** 64n + 1n);
+    expect(value("1" + "0".repeat(100), 2)).toBe(2n ** 100n);
+    expect(formatInteger(2n ** 64n + 1n, 16)).toBe("10000000000000001");
   });
 
   it("選んだ進数と一致する接頭辞を受け付ける", () => {
-    expect(value("0x1F", 16)).toBe(BigInt(31));
-    expect(value("0X1f", 16)).toBe(BigInt(31));
-    expect(value("0b101", 2)).toBe(BigInt(5));
-    expect(value("0o17", 8)).toBe(BigInt(15));
+    expect(value("0x1F", 16)).toBe(31n);
+    expect(value("0X1f", 16)).toBe(31n);
+    expect(value("0b101", 2)).toBe(5n);
+    expect(value("0o17", 8)).toBe(15n);
   });
 
   it("16進数では 0b… を数字として読む", () => {
-    expect(value("0b1", 16)).toBe(BigInt(0xb1));
+    expect(value("0b1", 16)).toBe(0xb1n);
   });
 
   it("一致しない接頭辞はエラーにする", () => {
@@ -64,9 +64,9 @@ describe("parseInteger", () => {
   });
 
   it("「_」と空白を桁区切りとして無視する", () => {
-    expect(value("1_000_000", 10)).toBe(BigInt(1000000));
-    expect(value(" 1010 0101 ", 2)).toBe(BigInt(0b10100101));
-    expect(value("0xdead_beef", 16)).toBe(BigInt(0xdeadbeef));
+    expect(value("1_000_000", 10)).toBe(1000000n);
+    expect(value(" 1010 0101 ", 2)).toBe(0b10100101n);
+    expect(value("0xdead_beef", 16)).toBe(0xdeadbeefn);
   });
 
   it("その進数で使えない文字の位置(1始まり)を伝える", () => {
@@ -90,17 +90,17 @@ describe("parseInteger", () => {
 
 describe("formatInteger", () => {
   it("各進数で表す", () => {
-    expect(formatInteger(BigInt(255), 2)).toBe("11111111");
-    expect(formatInteger(BigInt(255), 8)).toBe("377");
-    expect(formatInteger(-BigInt(255), 10)).toBe("-255");
-    expect(formatInteger(BigInt(255), 16)).toBe("ff");
-    expect(formatInteger(BigInt(255), 16, { uppercaseHex: true })).toBe("FF");
+    expect(formatInteger(255n, 2)).toBe("11111111");
+    expect(formatInteger(255n, 8)).toBe("377");
+    expect(formatInteger(-255n, 10)).toBe("-255");
+    expect(formatInteger(255n, 16)).toBe("ff");
+    expect(formatInteger(255n, 16, { uppercaseHex: true })).toBe("FF");
   });
 
   it("2進数を4桁ごとに区切る", () => {
-    expect(formatInteger(BigInt(22), 2, { groupBinary: true })).toBe("1 0110");
-    expect(formatInteger(-BigInt(255), 2, { groupBinary: true })).toBe("-1111 1111");
-    expect(formatInteger(BigInt(0), 2, { groupBinary: true })).toBe("0");
+    expect(formatInteger(22n, 2, { groupBinary: true })).toBe("1 0110");
+    expect(formatInteger(-255n, 2, { groupBinary: true })).toBe("-1111 1111");
+    expect(formatInteger(0n, 2, { groupBinary: true })).toBe("0");
   });
 });
 
