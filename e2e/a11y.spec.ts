@@ -144,6 +144,14 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
     },
   },
   {
+    name: "URL解析の結果",
+    path: "/url-parse",
+    fill: async (page) => {
+      await page.getByLabel("解析するURL").fill("https://example.com:8080/path?q=%E3%81%82&a=1#top");
+      await expect(page.getByRole("table", { name: /クエリパラメーター/ })).toBeVisible();
+    },
+  },
+  {
     name: "UUID生成の結果",
     path: "/uuid",
     fill: async (page) => {

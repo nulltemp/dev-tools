@@ -259,6 +259,32 @@ test.describe("HTMLエスケープ", () => {
   });
 });
 
+test.describe("URL解析", () => {
+  test("URLを分解し、クエリパラメーターをデコードして並べる", async ({ page }) => {
+    await page.goto("/url-parse");
+    const input = page.getByLabel("解析するURL");
+    await input.fill("https://User@Example.com:8080/a%20b?q=%E3%81%82+x&a=1&a=2#top");
+
+    await expect(definition(page, "スキーム")).toHaveText("https");
+    await expect(definition(page, "ホスト名")).toHaveText("example.com");
+    await expect(definition(page, "ポート")).toHaveText("8080");
+    await expect(definition(page, "パス(デコード後)")).toHaveText("/a b");
+    await expect(definition(page, "フラグメント")).toHaveText("top");
+
+    const params = page.getByRole("table", { name: /クエリパラメーター/ });
+    await expect(page.getByRole("heading", { name: "クエリパラメーター(3件)" })).toBeVisible();
+    const rows = params.locator("tbody tr");
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator("td").nth(0)).toHaveText("q");
+    await expect(rows.nth(0).locator("td").nth(1)).toHaveText("あ x");
+    await expect(rows.nth(2).locator("td").nth(1)).toHaveText("2");
+
+    await input.fill("example.com/?a=1");
+    await expect(errorAlert(page)).toContainText("スキーム");
+    await expect(definition(page, "スキーム")).toHaveCount(0);
+  });
+});
+
 test.describe("UUID生成", () => {
   const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
   const V7_COMPACT_UPPER = /^[0-9A-F]{12}7[0-9A-F]{3}[89AB][0-9A-F]{15}$/;

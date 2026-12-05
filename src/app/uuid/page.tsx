@@ -13,10 +13,10 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import CodeBlock from "../CodeBlock";
-import CopyButton from "../CopyButton";
 import ToolPage from "../ToolPage";
 import { findTool } from "../tools";
 import { monoInput } from "../inputStyles";
+import ResultTable, { type ResultRow } from "../ResultTable";
 import { toolGuides } from "../toolGuides";
 import { formatDateTime, formatIso } from "../unix-timestamp/timestamp";
 import {
@@ -48,17 +48,12 @@ const useLocalTimeZone = () =>
     () => null
   );
 
-interface InfoRow {
-  label: string;
-  value: string;
-  copyable?: boolean;
-}
-
-const infoRows = (info: UuidInfo, timeZone: string): InfoRow[] => {
-  const rows: InfoRow[] = [{ label: "正規化した表記", value: info.normalized, copyable: true }];
+const infoRows = (info: UuidInfo, timeZone: string): ResultRow[] => {
+  const rows: ResultRow[] = [{ label: "正規化した表記", value: info.normalized }];
   if (info.special) {
     rows.push({
       label: "種類",
+      copyable: false,
       value:
         info.special === "nil"
           ? "Nil UUID(すべてのビットが0。値がないことを表す)"
@@ -66,9 +61,10 @@ const infoRows = (info: UuidInfo, timeZone: string): InfoRow[] => {
     });
     return rows;
   }
-  rows.push({ label: "バリアント", value: UUID_VARIANT_LABELS[info.variant] });
+  rows.push({ label: "バリアント", value: UUID_VARIANT_LABELS[info.variant], copyable: false });
   rows.push({
     label: "バージョン",
+    copyable: false,
     value:
       info.variant === "rfc9562"
         ? (UUID_VERSION_LABELS[info.version] ?? `${info.version}(未定義)`)
@@ -78,8 +74,8 @@ const infoRows = (info: UuidInfo, timeZone: string): InfoRow[] => {
     const date = new Date(info.timestampMs);
     if (!Number.isNaN(date.getTime())) {
       rows.push({ label: `生成日時(${timeZone})`, value: formatDateTime(date, timeZone) });
-      rows.push({ label: "生成日時(ISO 8601)", value: formatIso(date, "UTC"), copyable: true });
-      rows.push({ label: "Unixミリ秒", value: String(info.timestampMs), copyable: true });
+      rows.push({ label: "生成日時(ISO 8601)", value: formatIso(date, "UTC") });
+      rows.push({ label: "Unixミリ秒", value: String(info.timestampMs) });
     }
   }
   return rows;
@@ -114,46 +110,8 @@ function UuidInspector() {
         </Alert>
       )}
       {result?.ok && (
-        <Box component="dl" sx={{ m: 0, mt: 1 }}>
-          {infoRows(result.info, timeZone).map((row) => (
-            <Box
-              key={row.label}
-              sx={{
-                display: "grid",
-                gridTemplateColumns: { xs: "1fr auto", sm: "minmax(8rem, max-content) 1fr auto" },
-                alignItems: "center",
-                columnGap: 2,
-                rowGap: 0.25,
-                py: 1,
-                borderBottom: 1,
-                borderColor: "divider",
-                "&:last-of-type": { borderBottom: 0 },
-              }}
-            >
-              <Typography
-                component="dt"
-                variant="body2"
-                sx={{ color: "text.secondary", gridColumn: { xs: "1 / -1", sm: "auto" } }}
-              >
-                {row.label}
-              </Typography>
-              <Box
-                component="dd"
-                sx={{
-                  m: 0,
-                  fontFamily: "var(--font-mono)",
-                  fontSize: "0.875rem",
-                  overflowWrap: "anywhere",
-                  minWidth: 0,
-                }}
-              >
-                {row.value}
-              </Box>
-              <Box component="dd" sx={{ m: 0, minHeight: 30, display: "flex", alignItems: "center" }}>
-                {row.copyable && <CopyButton text={row.value} label={`${row.label}をコピー`} />}
-              </Box>
-            </Box>
-          ))}
+        <Box sx={{ mt: 1 }}>
+          <ResultTable rows={infoRows(result.info, timeZone)} />
         </Box>
       )}
     </Paper>

@@ -6,7 +6,7 @@ export const PRIVACY_POLICY_URL = "https://nulltemp.com/privacy/";
 export const KOFI_URL = "https://ko-fi.com/nulltemp";
 export const GITHUB_URL = "https://github.com/nulltemp/dev-tools";
 export const SITE_DESCRIPTION =
-  "文字数カウント(バイト数・行数)、JSON整形、JWTデコーダー、Base64(画像・data URL)・URLエンコード、HTMLエスケープ、UUID生成・解析、パスワード生成、ハッシュ生成(SHA-256)、Unixタイムスタンプ変換、テキスト差分、正規表現テスター、進数変換(2進数・16進数)、カラーコード変換(HEX・RGB・HSL・コントラスト比)、cron式の解説、全角・半角変換など、開発に便利なツール集";
+  "文字数カウント(バイト数・行数)、JSON整形、JWTデコーダー、Base64(画像・data URL)・URLエンコード、URL解析(クエリパラメーター)、HTMLエスケープ、UUID生成・解析、パスワード生成、ハッシュ生成(SHA-256)、Unixタイムスタンプ変換、テキスト差分、正規表現テスター、進数変換(2進数・16進数)、カラーコード変換(HEX・RGB・HSL・コントラスト比)、cron式の解説、全角・半角変換など、開発に便利なツール集";
 
 // 静的ホスティングで Content-Type が正しく付くよう拡張子付きの静的画像を使う
 export const OG_IMAGE = {
@@ -54,6 +54,12 @@ export const tools: Tool[] = [
     href: "/url-encode",
     name: "URLエンコード・デコード",
     description: "テキストをURLのパーセントエンコード形式に変換、またはデコードします(スペースを「+」にするフォーム形式にも対応)",
+  },
+  {
+    href: "/url-parse",
+    name: "URL解析",
+    description:
+      "URLをスキーム・ホスト名・ポート・パス・クエリ・フラグメントに分け、クエリパラメーターをデコードして一覧にします",
   },
   {
     href: "/html-escape",
