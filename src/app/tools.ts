@@ -6,7 +6,7 @@ export const PRIVACY_POLICY_URL = "https://nulltemp.com/privacy/";
 export const KOFI_URL = "https://ko-fi.com/nulltemp";
 export const GITHUB_URL = "https://github.com/nulltemp/dev-tools";
 export const SITE_DESCRIPTION =
-  "JSON整形、JWTデコーダー、Base64(画像・data URL)・URLエンコード、HTMLエスケープ、UUID・パスワード生成、ハッシュ生成(SHA-256)、Unixタイムスタンプ変換、テキスト差分、正規表現テスター、進数変換(2進数・16進数)、カラーコード変換(HEX・RGB・HSL・コントラスト比)、cron式の解説、全角・半角変換など、開発に便利なツール集";
+  "文字数カウント(バイト数・行数)、JSON整形、JWTデコーダー、Base64(画像・data URL)・URLエンコード、HTMLエスケープ、UUID生成・解析、パスワード生成、ハッシュ生成(SHA-256)、Unixタイムスタンプ変換、テキスト差分、正規表現テスター、進数変換(2進数・16進数)、カラーコード変換(HEX・RGB・HSL・コントラスト比)、cron式の解説、全角・半角変換など、開発に便利なツール集";
 
 // 静的ホスティングで Content-Type が正しく付くよう拡張子付きの静的画像を使う
 export const OG_IMAGE = {
@@ -27,22 +27,22 @@ export const tools: Tool[] = [
   {
     href: "/char-count",
     name: "文字数カウンター",
-    description: "テキストの文字数をカウントします",
+    description: "テキストの文字数を、空白・改行を除いた文字数、行数、UTF-8のバイト数とあわせてカウントします",
   },
   {
     href: "/json-formatter",
     name: "JSON整形",
-    description: "JSONデータを整形して表示します",
+    description: "JSONをインデント幅を選んで整形、または1行に圧縮(minify)し、構文エラーはその位置を示します",
   },
   {
     href: "/jwt-decoder",
     name: "JWTデコーダー",
-    description: "JWTのヘッダーとペイロードをデコードして表示します",
+    description: "JWTのヘッダーとペイロードをデコードして表示し、発行日時・有効期限(iat・nbf・exp)を日時に直します",
   },
   {
     href: "/unix-timestamp",
     name: "Unixタイムスタンプ変換",
-    description: "Unixタイムスタンプと日時を相互に変換します",
+    description: "Unixタイムスタンプ(秒・ミリ秒・マイクロ秒・ナノ秒)と日時を、ローカル時刻・UTC・ISO 8601で相互に変換します",
   },
   {
     href: "/base64",
@@ -53,7 +53,7 @@ export const tools: Tool[] = [
   {
     href: "/url-encode",
     name: "URLエンコード・デコード",
-    description: "テキストをパーセントエンコード、またはデコードします",
+    description: "テキストをURLのパーセントエンコード形式に変換、またはデコードします(スペースを「+」にするフォーム形式にも対応)",
   },
   {
     href: "/html-escape",
@@ -63,7 +63,7 @@ export const tools: Tool[] = [
   {
     href: "/uuid",
     name: "UUID生成",
-    description: "UUID(v4・v7)をまとめて生成します",
+    description: "UUID(v4・v7)を大文字・ハイフンなしなどの書式でまとめて生成し、UUIDのバージョンやv7の生成日時を解析します",
   },
   {
     href: "/password",
@@ -88,7 +88,7 @@ export const tools: Tool[] = [
   {
     href: "/base-convert",
     name: "進数変換",
-    description: "整数を2進数・8進数・10進数・16進数に相互に変換します",
+    description: "整数を2進数・8進数・10進数・16進数に相互に変換します(大きな整数・負の数・0xなどの接頭辞・桁区切りに対応)",
   },
   {
     href: "/color",
@@ -116,13 +116,17 @@ export const findTool = (href: string): Tool => {
   return tool;
 };
 
+// 検索結果・SNS向けの説明には、どのツールにも共通する特長(入力を送信しないこと)を添える
+export const META_DESCRIPTION_SUFFIX = "。ブラウザ内で処理し、データは送信されません。";
+
 // openGraph は親レイアウトとマージされず丸ごと置き換わるため、共通項目もここで指定する
 export const toolMetadata = (href: string): Metadata => {
   const tool = findTool(href);
   const title = `${tool.name} | ${SITE_NAME}`;
+  const description = `${tool.description}${META_DESCRIPTION_SUFFIX}`;
   return {
     title: tool.name,
-    description: tool.description,
+    description,
     alternates: { canonical: href },
     openGraph: {
       type: "website",
@@ -130,13 +134,13 @@ export const toolMetadata = (href: string): Metadata => {
       locale: "ja_JP",
       url: href,
       title,
-      description: tool.description,
+      description,
       images: [OG_IMAGE],
     },
     twitter: {
       card: "summary_large_image",
       title,
-      description: tool.description,
+      description,
     },
   };
 };

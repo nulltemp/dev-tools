@@ -153,6 +153,14 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
     },
   },
   {
+    name: "UUIDの解析結果",
+    path: "/uuid",
+    fill: async (page) => {
+      await page.getByLabel("解析するUUID").fill("017f22e2-79b0-7cc3-98c4-dc0c0c07398f");
+      await expect(definition(page, "Unixミリ秒")).toHaveText("1645557742000");
+    },
+  },
+  {
     name: "パスワード生成の結果",
     path: "/password",
     fill: async (page) => {

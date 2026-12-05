@@ -10,6 +10,18 @@ describe("tools", () => {
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
+  // 説明は h1 の下・ホームのカード・meta description に出る。短すぎると検索結果で
+  // 本文から切り出されやすく、長すぎるとカードで読みにくい(#94)
+  it.each(tools.map((t) => [t.href, t.description]))(
+    "%s の説明が30〜80文字で、句点で終わらない",
+    (_, description) => {
+      expect(description.length).toBeGreaterThanOrEqual(30);
+      expect(description.length).toBeLessThanOrEqual(80);
+      // ページ側で「。」に続けて補足を足すため
+      expect(description).not.toMatch(/。$/);
+    }
+  );
+
   it.each(tools.map((t) => [t.href]))(
     "%s に page.tsx と layout.tsx が存在する",
     (href) => {
@@ -24,7 +36,11 @@ describe("toolMetadata", () => {
   it("ツールの名前と説明をメタデータとして返す", () => {
     const metadata = toolMetadata("/json-formatter");
     expect(metadata.title).toBe("JSON整形");
-    expect(metadata.description).toBe("JSONデータを整形して表示します");
+    expect(metadata.description).toBe(
+      "JSONをインデント幅を選んで整形、または1行に圧縮(minify)し、構文エラーはその位置を示します。ブラウザ内で処理し、データは送信されません。"
+    );
+    expect(metadata.openGraph?.description).toBe(metadata.description);
+    expect(metadata.twitter?.description).toBe(metadata.description);
   });
 
   it("canonical と OGP をツールのURLで設定する", () => {
