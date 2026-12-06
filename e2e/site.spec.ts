@@ -230,7 +230,7 @@ test.describe("入力が送信されない", () => {
     await page.evaluate(() => (window as unknown as { __gaStub: Promise<unknown> }).__gaStub);
   });
 
-  test("本番以外のホスト名(localhost)では Google Analytics を読み込まない", async ({
+  test("本番以外のホスト名(127.0.0.1)では Google Analytics を読み込まない", async ({
     page,
     externalRequests,
   }) => {
