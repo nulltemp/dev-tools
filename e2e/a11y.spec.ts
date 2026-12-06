@@ -169,6 +169,16 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
     },
   },
   {
+    name: "和暦・西暦変換の結果と警告",
+    path: "/wareki",
+    fill: async (page) => {
+      await page.getByLabel("変換する西暦").fill("2019");
+      await page.getByLabel("変換する和暦").fill("平成31年5月1日");
+      await expect(page.locator(".MuiAlert-colorWarning")).toBeVisible();
+      await expect(definition(page, "和暦(5月1日から)")).toHaveText("令和元年");
+    },
+  },
+  {
     name: "パスワード生成の結果",
     path: "/password",
     fill: async (page) => {

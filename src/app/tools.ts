@@ -6,7 +6,7 @@ export const PRIVACY_POLICY_URL = "https://nulltemp.com/privacy/";
 export const KOFI_URL = "https://ko-fi.com/nulltemp";
 export const GITHUB_URL = "https://github.com/nulltemp/dev-tools";
 export const SITE_DESCRIPTION =
-  "文字数カウント(バイト数・行数)、JSON整形、JWTデコーダー、Base64(画像・data URL)・URLエンコード、URL解析(クエリパラメーター)、HTMLエスケープ、UUID生成・解析、パスワード生成、ハッシュ生成(SHA-256)、Unixタイムスタンプ変換、テキスト差分、正規表現テスター、進数変換(2進数・16進数)、カラーコード変換(HEX・RGB・HSL・コントラスト比)、cron式の解説、全角・半角変換など、開発に便利なツール集";
+  "文字数カウント(バイト数・行数)、JSON整形、JWTデコーダー、Base64(画像・data URL)・URLエンコード、URL解析(クエリパラメーター)、HTMLエスケープ、UUID生成・解析、パスワード生成、ハッシュ生成(SHA-256)、Unixタイムスタンプ変換、テキスト差分、正規表現テスター、進数変換(2進数・16進数)、カラーコード変換(HEX・RGB・HSL・コントラスト比)、cron式の解説、和暦・西暦の変換(元号)、全角・半角変換など、開発に便利なツール集";
 
 // 静的ホスティングで Content-Type が正しく付くよう拡張子付きの静的画像を使う
 export const OG_IMAGE = {
@@ -106,6 +106,11 @@ export const tools: Tool[] = [
     href: "/cron",
     name: "cron式の解説",
     description: "cron式の意味を日本語で説明し、次の実行日時を一覧にします",
+  },
+  {
+    href: "/wareki",
+    name: "和暦・西暦変換",
+    description: "西暦と和暦(明治〜令和の元号)を相互に変換し、年月日なら改元日の前後も正しく元号を判定します",
   },
   {
     href: "/zenkaku-hankaku",
