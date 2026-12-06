@@ -1,8 +1,9 @@
 name: CI
 
 on:
+  # develop(既定のブランチ)にも push で動かし、続けてマージした PR を組み合わせた状態も検査する(#101)
   push:
-    branches: [master]
+    branches: [develop, master]
   pull_request:
 
 # CI はチェックアウトと検査・成果物のアップロードだけなので、書き込み権限は要らない
