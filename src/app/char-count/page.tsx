@@ -26,7 +26,7 @@ export default function CharCounterPage() {
       { label: "行数", value: countLines(text) },
       { label: "バイト数（UTF-8）", value: countUtf8Bytes(text) },
     ],
-    [text],
+    [text]
   );
 
   return (

@@ -173,7 +173,10 @@ describe("parseWareki / warekiToSeireki", () => {
   });
 
   it("存在しない年・日付と旧暦の月日はエラーにする", () => {
-    expect(parseWareki("令和0年")).toMatchObject({ ok: false, error: expect.stringContaining("元年") });
+    expect(parseWareki("令和0年")).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("元年"),
+    });
     expect(warekiToSeireki(unwrap(parseWareki("令和7年2月30日")))).toEqual({
       ok: false,
       error: "存在しない日付です",

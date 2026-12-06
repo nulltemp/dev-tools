@@ -64,8 +64,16 @@ describe("parseColor", () => {
   });
 
   it("hsl() と hsla() を読む", () => {
-    expect(all("hsl(210, 50%, 40%)")).toEqual(["#336699", "rgb(51, 102, 153)", "hsl(210, 50%, 40%)"]);
-    expect(all("hsl(120deg 100% 25%)")).toEqual(["#008000", "rgb(0, 128, 0)", "hsl(120, 100%, 25%)"]);
+    expect(all("hsl(210, 50%, 40%)")).toEqual([
+      "#336699",
+      "rgb(51, 102, 153)",
+      "hsl(210, 50%, 40%)",
+    ]);
+    expect(all("hsl(120deg 100% 25%)")).toEqual([
+      "#008000",
+      "rgb(0, 128, 0)",
+      "hsl(120, 100%, 25%)",
+    ]);
     // HEX から求めた HSL は小数1桁まで表示する
     expect(formatHsl(color("#008000"))).toBe("hsl(120, 100%, 25.1%)");
     expect(formatHsl(color("hsla(0, 100%, 50%, 0.3)"))).toBe("hsla(0, 100%, 50%, 0.3)");
@@ -78,7 +86,9 @@ describe("parseColor", () => {
     expect(error("rgb(300, 0, 0)")).toBe("R の「300」は0〜255の範囲にしてください");
     expect(error("rgb(0 -1 0)")).toBe("G の「-1」は0〜255の範囲にしてください");
     expect(error("rgb(0, 0, 101%)")).toBe("B の「101%」は0%〜100%の範囲にしてください");
-    expect(error("rgba(0, 0, 0, 1.5)")).toBe("透明度の「1.5」は0〜1(または0%〜100%)の範囲にしてください");
+    expect(error("rgba(0, 0, 0, 1.5)")).toBe(
+      "透明度の「1.5」は0〜1(または0%〜100%)の範囲にしてください"
+    );
     expect(error("hsl(0, 120%, 50%)")).toBe("S(彩度)の「120%」は0%〜100%の範囲にしてください");
   });
 

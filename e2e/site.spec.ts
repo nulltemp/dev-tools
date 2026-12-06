@@ -15,7 +15,10 @@ test.describe("サイト全体", () => {
     }
 
     const tool = tools[1];
-    await page.getByRole("main").getByRole("link", { name: new RegExp(tool.name) }).click();
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: new RegExp(tool.name) })
+      .click();
     await expect(page).toHaveURL(tool.href);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(tool.name);
   });
@@ -31,7 +34,9 @@ test.describe("サイト全体", () => {
 
       if (isMobile(page)) {
         // 移動したらメニューは閉じる
-        await expect(page.getByRole("navigation", { name: "ツール" }).filter({ visible: true })).toHaveCount(0);
+        await expect(
+          page.getByRole("navigation", { name: "ツール" }).filter({ visible: true })
+        ).toHaveCount(0);
       }
       const current = (await openNav(page)).getByRole("link", { name: tool.name });
       await expect(current).toHaveAttribute("aria-current", "page");
@@ -43,7 +48,9 @@ test.describe("サイト全体", () => {
     await page.goto("/");
     await openNav(page);
     // フッターはナビ(<nav>)の外にあるので、表示中のドロワーから探す
-    const link = page.getByRole("link", { name: "GitHub（ソースコード）" }).filter({ visible: true });
+    const link = page
+      .getByRole("link", { name: "GitHub（ソースコード）" })
+      .filter({ visible: true });
     await expect(link).toHaveAttribute("href", GITHUB_URL);
     await expect(link).toHaveAttribute("target", "_blank");
   });
@@ -117,7 +124,10 @@ test.describe("配色", () => {
       await page.goto("/jwt-decoder");
 
       const color = (selector: string, property: "color" | "backgroundColor" = "color") =>
-        page.locator(selector).first().evaluate((el, prop) => getComputedStyle(el)[prop], property);
+        page
+          .locator(selector)
+          .first()
+          .evaluate((el, prop) => getComputedStyle(el)[prop], property);
 
       const background = await color("body", "backgroundColor");
       const heading = await color("h1");

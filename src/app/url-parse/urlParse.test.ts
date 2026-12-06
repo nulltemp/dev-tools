@@ -45,7 +45,9 @@ describe("parseUrl", () => {
   });
 
   it("エンコードされたパスとフラグメントは、デコードした値も添える", () => {
-    expect(partsOf("https://example.com/%E6%97%A5%E6%9C%AC#%E8%A6%8B%E5%87%BA%E3%81%97")).toMatchObject({
+    expect(
+      partsOf("https://example.com/%E6%97%A5%E6%9C%AC#%E8%A6%8B%E5%87%BA%E3%81%97")
+    ).toMatchObject({
       パス: "/%E6%97%A5%E6%9C%AC",
       "パス(デコード後)": "/日本",
       フラグメント: "%E8%A6%8B%E5%87%BA%E3%81%97",

@@ -7,8 +7,7 @@ import {
   normalizeToken,
 } from "./decodeJwt";
 
-const encode = (value: unknown): string =>
-  Buffer.from(JSON.stringify(value)).toString("base64url");
+const encode = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
 
 const makeJwt = (payload: unknown, header: unknown = { alg: "HS256", typ: "JWT" }) =>
   `${encode(header)}.${encode(payload)}.signature-part`;
@@ -41,7 +40,11 @@ describe("decodeBase64UrlSegment", () => {
     ["空白", "e30 x", "Base64URLで使えない文字(空白)が含まれています"],
     ["改行", "e30\nx", "Base64URLで使えない文字(改行)が含まれています"],
     ["Base64の+", "e3+x", "Base64URLで使えない文字(「+」)が含まれています"],
-    ["パディングの=", "YQ==", "「=」が含まれています(JWTのBase64URLではパディングの「=」を付けません)"],
+    [
+      "パディングの=",
+      "YQ==",
+      "「=」が含まれています(JWTのBase64URLではパディングの「=」を付けません)",
+    ],
   ])("%sを含むと失敗する", (_, input, reason) => {
     expect(decodeBase64UrlSegment(input)).toEqual({ ok: false, reason });
   });
@@ -242,7 +245,9 @@ describe("decodeJwt", () => {
   });
 
   it("ペイロードが不正なUTF-8ならエラーを返す", () => {
-    const payload = Buffer.from([0x7b, 0x22, 0x61, 0x22, 0x3a, 0x22, 0xff, 0x22, 0x7d]).toString("base64url");
+    const payload = Buffer.from([0x7b, 0x22, 0x61, 0x22, 0x3a, 0x22, 0xff, 0x22, 0x7d]).toString(
+      "base64url"
+    );
     expect(decodeJwt(`${encode({ alg: "HS256" })}.${payload}.sig`, NOW)).toEqual({
       ok: false,
       error: "ペイロード: デコード結果がUTF-8のテキストではありません",
@@ -250,13 +255,21 @@ describe("decodeJwt", () => {
   });
 
   it("JSONでなければ、どの部分の何文字目かを返す", () => {
-    expect(decodeJwt(`${Buffer.from("not json").toString("base64url")}.${encode({})}.sig`, NOW)).toEqual({
+    expect(
+      decodeJwt(`${Buffer.from("not json").toString("base64url")}.${encode({})}.sig`, NOW)
+    ).toEqual({
       ok: false,
       error: "ヘッダー: JSONとして正しくありません(1行目1文字目: 「null」の綴りが正しくありません)",
     });
-    expect(decodeJwt(`${encode({ alg: "HS256" })}.${Buffer.from('{"a":1,}').toString("base64url")}.sig`, NOW)).toEqual({
+    expect(
+      decodeJwt(
+        `${encode({ alg: "HS256" })}.${Buffer.from('{"a":1,}').toString("base64url")}.sig`,
+        NOW
+      )
+    ).toEqual({
       ok: false,
-      error: "ペイロード: JSONとして正しくありません(1行目7文字目: 最後の要素の後ろに余分なカンマがあります)",
+      error:
+        "ペイロード: JSONとして正しくありません(1行目7文字目: 最後の要素の後ろに余分なカンマがあります)",
     });
   });
 });

@@ -81,7 +81,9 @@ test.describe("JWTデコーダー", () => {
     await expect(resultBlock(page, "ペイロード").locator("pre")).toContainText(
       '"sub": "1234567890"'
     );
-    await expect(resultBlock(page, "ペイロード")).toContainText("有効期限(exp): 2018/1/18 10:30:22(期限切れ)");
+    await expect(resultBlock(page, "ペイロード")).toContainText(
+      "有効期限(exp): 2018/1/18 10:30:22(期限切れ)"
+    );
     await expect(resultBlock(page, "署名").locator("pre")).toHaveText("sig");
   });
 
@@ -143,7 +145,9 @@ test.describe("Base64エンコード・デコード", () => {
     );
 
     await page.getByRole("button", { name: "結果を入力にしてデコード" }).click();
-    await expect(page.getByLabel("デコードするテキスト")).toHaveValue("44GT44KT44Gr44Gh44GvIPCfkY0");
+    await expect(page.getByLabel("デコードするテキスト")).toHaveValue(
+      "44GT44KT44Gr44Gh44GvIPCfkY0"
+    );
     await expect(resultBlock(page, "デコード結果").locator("pre")).toHaveText("こんにちは 👍");
   });
 
@@ -189,7 +193,9 @@ test.describe("Base64エンコード・デコード", () => {
     await page.getByRole("button", { name: "デコード", exact: true }).click();
     await page.getByLabel("デコードするテキスト").fill("k/qWe4zq");
     await expect(errorAlert(page)).toHaveCount(0);
-    await expect(resultBlock(page, "Shift_JISとして読んだ結果").locator("pre")).toHaveText("日本語");
+    await expect(resultBlock(page, "Shift_JISとして読んだ結果").locator("pre")).toHaveText(
+      "日本語"
+    );
     await expect(resultBlock(page, "16進ダンプ").locator("pre")).toHaveText(
       "00000000  93 fa 96 7b 8c ea"
     );
@@ -241,10 +247,14 @@ test.describe("HTMLエスケープ", () => {
     await expect(result).toHaveText("&lt;a title=&quot;x&quot;&gt;&amp;あ👍&lt;/a&gt;");
 
     await page.getByLabel("ASCII以外の文字も数値文字参照にする").check();
-    await expect(result).toHaveText("&lt;a title=&quot;x&quot;&gt;&amp;&#x3042;&#x1F44D;&lt;/a&gt;");
+    await expect(result).toHaveText(
+      "&lt;a title=&quot;x&quot;&gt;&amp;&#x3042;&#x1F44D;&lt;/a&gt;"
+    );
 
     await page.getByRole("button", { name: "結果を入力にしてデコード" }).click();
-    await expect(resultBlock(page, "デコード結果").locator("pre")).toHaveText(`<a title="x">&あ👍</a>`);
+    await expect(resultBlock(page, "デコード結果").locator("pre")).toHaveText(
+      `<a title="x">&あ👍</a>`
+    );
   });
 
   test("デコードと不正な数値文字参照のエラー", async ({ page }) => {
@@ -290,7 +300,9 @@ test.describe("UUID生成", () => {
   const V7_COMPACT_UPPER = /^[0-9A-F]{12}7[0-9A-F]{3}[89AB][0-9A-F]{15}$/;
 
   const generated = async (page: import("@playwright/test").Page) =>
-    (await resultBlock(page, /生成結果/).locator("pre").textContent())!.split("\n");
+    (await resultBlock(page, /生成結果/)
+      .locator("pre")
+      .textContent())!.split("\n");
 
   test("指定した個数の v4 を生成する", async ({ page }) => {
     await page.goto("/uuid");
@@ -351,7 +363,9 @@ test.describe("UUID生成", () => {
 
 test.describe("パスワード生成", () => {
   const generated = async (page: import("@playwright/test").Page) =>
-    (await resultBlock(page, /生成結果/).locator("pre").textContent())!.split("\n");
+    (await resultBlock(page, /生成結果/)
+      .locator("pre")
+      .textContent())!.split("\n");
 
   test("指定した長さ・個数で、選んだ種類の文字を必ず含めて生成する", async ({ page }) => {
     await page.goto("/password");
@@ -688,7 +702,9 @@ test.describe("カラーコード変換", () => {
 });
 
 test.describe("cron式の解説", () => {
-  test("意味と次の実行日時をタイムゾーンを変えて表示し、不正な式はエラーにする", async ({ page }) => {
+  test("意味と次の実行日時をタイムゾーンを変えて表示し、不正な式はエラーにする", async ({
+    page,
+  }) => {
     // 2026-12-01 09:00 (日本時間、火曜日)
     await page.clock.setFixedTime(new Date("2026-12-01T00:00:00Z"));
     await page.goto("/cron");
@@ -708,7 +724,9 @@ test.describe("cron式の解説", () => {
     await expect(page.getByText("= 0 0 * * *")).toBeVisible();
 
     await input.fill("0 0 30 2 *");
-    await expect(page.locator(".MuiAlert-colorInfo")).toContainText("50年以内に実行される日時がありません");
+    await expect(page.locator(".MuiAlert-colorInfo")).toContainText(
+      "50年以内に実行される日時がありません"
+    );
 
     await input.fill("0 24 * * *");
     await expect(errorAlert(page)).toContainText("時(2つ目のフィールド)");
@@ -746,7 +764,9 @@ test.describe("和暦・西暦変換", () => {
     await expect(definition(page, "ISO 8601")).toHaveText("2019-04-30");
 
     await wareki.fill("平成32年");
-    await expect(page.locator(".MuiAlert-colorWarning")).toContainText("平成32年という年はありません");
+    await expect(page.locator(".MuiAlert-colorWarning")).toContainText(
+      "平成32年という年はありません"
+    );
     await expect(definition(page, "西暦")).toHaveText("2020年");
     await expect(definition(page, "和暦")).toHaveText("令和2年");
 

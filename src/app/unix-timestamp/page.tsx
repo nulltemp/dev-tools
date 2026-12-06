@@ -59,7 +59,11 @@ function ConverterSection({
       >
         {controls}
       </Stack>
-      {children && <Stack spacing={1.5} sx={{ mt: 2 }}>{children}</Stack>}
+      {children && (
+        <Stack spacing={1.5} sx={{ mt: 2 }}>
+          {children}
+        </Stack>
+      )}
     </Paper>
   );
 }
@@ -97,9 +101,7 @@ export default function UnixTimestampPage() {
 
   // 入力から直接計算するので、入力と食い違った古い結果は残らない
   const timestampResult =
-    timestampInput.trim() && localTimeZone
-      ? parseTimestamp(timestampInput, unit)
-      : null;
+    timestampInput.trim() && localTimeZone ? parseTimestamp(timestampInput, unit) : null;
   const dateTimeZone = zone === "utc" ? "UTC" : localTimeZone;
   const dateResult =
     dateInput.trim() && dateTimeZone ? parseDateTime(dateInput, dateTimeZone) : null;

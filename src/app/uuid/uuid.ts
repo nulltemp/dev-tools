@@ -10,8 +10,7 @@ export const MAX_COUNT = 100;
 // テストで差し替えられるよう、乱数と現在時刻は引数で受け取る
 type RandomBytes = (length: number) => Uint8Array;
 
-const cryptoRandomBytes: RandomBytes = (length) =>
-  crypto.getRandomValues(new Uint8Array(length));
+const cryptoRandomBytes: RandomBytes = (length) => crypto.getRandomValues(new Uint8Array(length));
 
 const toHex = (bytes: Uint8Array): string =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -172,7 +171,8 @@ export const parseUuid = (input: string): ParseUuidResult => {
   ) {
     return {
       ok: false,
-      error: "ハイフンの位置が違います。8-4-4-4-12桁で区切るか、ハイフンなしの32桁で入力してください",
+      error:
+        "ハイフンの位置が違います。8-4-4-4-12桁で区切るか、ハイフンなしの32桁で入力してください",
     };
   }
 

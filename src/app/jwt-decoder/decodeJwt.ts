@@ -15,17 +15,13 @@ export interface DecodedJwt {
   isNotYetValid: boolean;
 }
 
-export type DecodeJwtResult =
-  | { ok: true; decoded: DecodedJwt }
-  | { ok: false; error: string };
+export type DecodeJwtResult = { ok: true; decoded: DecodedJwt } | { ok: false; error: string };
 
 export const FORMAT_ERROR =
   "無効なJWT形式です(header.payload.signatureの3部構成である必要があります)";
 export const JWE_ERROR =
   "暗号化されたJWT(JWE、5部構成)はデコードできません。署名付きのJWT(JWS、3部構成)を入力してください";
-export type SegmentDecodeResult =
-  | { ok: true; text: string }
-  | { ok: false; reason: string };
+export type SegmentDecodeResult = { ok: true; text: string } | { ok: false; reason: string };
 
 const describeChar = (char: string): string => {
   if (char === "\n" || char === "\r") return "改行";
@@ -75,8 +71,7 @@ export const decodeBase64UrlSegment = (segment: string): SegmentDecodeResult => 
 };
 
 type JsonPartResult =
-  | { ok: true; value: unknown; formatted: string }
-  | { ok: false; error: string };
+  { ok: true; value: unknown; formatted: string } | { ok: false; error: string };
 
 // ヘッダーかペイロードを Base64URL → UTF-8 → JSON の順に読み、失敗したらどの部分の何が原因かを返す
 const decodeJsonPart = (segment: string, label: string): JsonPartResult => {
@@ -101,7 +96,10 @@ const decodeJsonPart = (segment: string, label: string): JsonPartResult => {
 
 // Authorization ヘッダーの値をそのまま貼っても読めるよう、前後の空白と "Bearer " を取り除く
 export const normalizeToken = (input: string): string =>
-  input.trim().replace(/^Bearer(?:\s+|$)/i, "").trim();
+  input
+    .trim()
+    .replace(/^Bearer(?:\s+|$)/i, "")
+    .trim();
 
 // NumericDate(秒)をミリ秒にする。数値でなければ null
 const claimMs = (payload: unknown, key: TimeClaim): number | null => {
@@ -115,10 +113,7 @@ const toDate = (ms: number | null): Date | null =>
   ms !== null && Number.isFinite(new Date(ms).getTime()) ? new Date(ms) : null;
 
 // now は期限切れ判定の基準時刻(テストで固定できるよう引数にしている)
-export const decodeJwt = (
-  input: string,
-  now: number = Date.now()
-): DecodeJwtResult => {
+export const decodeJwt = (input: string, now: number = Date.now()): DecodeJwtResult => {
   const parts = normalizeToken(input).split(".");
   if (parts.length === 5) {
     return { ok: false, error: JWE_ERROR };

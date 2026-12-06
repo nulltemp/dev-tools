@@ -213,7 +213,13 @@ export const decodeHtml = (text: string): HtmlConvertResult => {
   let error: string | null = null;
   const decoded = text.replace(
     REFERENCE,
-    (match, decimal: string | undefined, hex: string | undefined, name: string | undefined, offset: number) => {
+    (
+      match,
+      decimal: string | undefined,
+      hex: string | undefined,
+      name: string | undefined,
+      offset: number
+    ) => {
       if (name !== undefined) {
         return Object.hasOwn(NAMED_REFERENCES, name) ? NAMED_REFERENCES[name] : match;
       }

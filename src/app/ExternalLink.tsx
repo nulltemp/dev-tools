@@ -17,7 +17,13 @@ const visuallyHidden = {
 
 // 新しいタブで開く外部リンク。開く前にそのことが分かるよう、アイコン(読み上げなし)と
 // 読み上げ専用の「（新しいタブで開きます）」を付ける(WCAG G201、#83)
-export default function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
+export default function ExternalLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) {
   return (
     <a href={href} target="_blank" rel="noopener">
       {children}

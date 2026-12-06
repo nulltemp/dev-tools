@@ -63,8 +63,7 @@ describe("formatJson", () => {
   it("ネストした値を深さに応じてインデントする", () => {
     expect(formatJson('[{"a":[1,2]},3]')).toEqual({
       ok: true,
-      formatted:
-        '[\n  {\n    "a": [\n      1,\n      2\n    ]\n  },\n  3\n]',
+      formatted: '[\n  {\n    "a": [\n      1,\n      2\n    ]\n  },\n  3\n]',
     });
   });
 

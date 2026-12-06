@@ -48,11 +48,7 @@ function QueryParamTable({ params }: { params: QueryParam[] }) {
     >
       <thead>
         <tr>
-          <Box
-            component="th"
-            scope="col"
-            sx={{ ...cellSx, width: "35%", color: "text.secondary" }}
-          >
+          <Box component="th" scope="col" sx={{ ...cellSx, width: "35%", color: "text.secondary" }}>
             名前
           </Box>
           <Box component="th" scope="col" sx={{ ...cellSx, color: "text.secondary" }}>

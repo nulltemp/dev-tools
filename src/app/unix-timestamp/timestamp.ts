@@ -2,12 +2,9 @@ export type ResolvedTimestampUnit = "seconds" | "milliseconds" | "microseconds" 
 export type TimestampUnit = "auto" | ResolvedTimestampUnit;
 
 export type ParseTimestampResult =
-  | { ok: true; date: Date; unit: ResolvedTimestampUnit }
-  | { ok: false; error: string };
+  { ok: true; date: Date; unit: ResolvedTimestampUnit } | { ok: false; error: string };
 
-export type ParseDateTimeResult =
-  | { ok: true; date: Date }
-  | { ok: false; error: string };
+export type ParseDateTimeResult = { ok: true; date: Date } | { ok: false; error: string };
 
 export const TIMESTAMP_UNIT_LABELS: Record<ResolvedTimestampUnit, string> = {
   seconds: "秒",
@@ -157,9 +154,7 @@ export const formatDateTime = (date: Date, timeZone: string): string => {
 // 例: 2026-11-17T12:34:56+09:00
 export const formatIso = (date: Date, timeZone: string): string => {
   const offset = formatOffset(date, timeZone);
-  return `${formatDateTime(date, timeZone).replace(" ", "T")}${
-    offset === "+00:00" ? "Z" : offset
-  }`;
+  return `${formatDateTime(date, timeZone).replace(" ", "T")}${offset === "+00:00" ? "Z" : offset}`;
 };
 
 const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -191,10 +186,7 @@ const DATE_TIME_PATTERN =
 // 2026-11-17 12:34:56、2026/11/17、2026-11-17T12:34:56.789+09:00、
 // 2026-11-17 12:00:00.123456+09 などを受け付ける。小数秒のミリ秒未満は切り捨てる。
 // オフセットがなければ timeZone の時刻として解釈する
-export const parseDateTime = (
-  input: string,
-  timeZone: string
-): ParseDateTimeResult => {
+export const parseDateTime = (input: string, timeZone: string): ParseDateTimeResult => {
   const match = DATE_TIME_PATTERN.exec(input.trim());
   if (!match) {
     return {
@@ -235,8 +227,7 @@ export const parseDateTime = (
     if (offsetHours > 23 || offsetMinutes > 59) {
       return { ok: false, error: "存在しないオフセットです" };
     }
-    const offsetMs =
-      (offset[0] === "-" ? -1 : 1) * (offsetHours * 60 + offsetMinutes) * 60_000;
+    const offsetMs = (offset[0] === "-" ? -1 : 1) * (offsetHours * 60 + offsetMinutes) * 60_000;
     return { ok: true, date: new Date(utcMs - offsetMs) };
   }
 

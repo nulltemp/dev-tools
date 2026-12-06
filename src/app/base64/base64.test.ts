@@ -125,7 +125,9 @@ describe("decodeBase64 の Shift_JIS・EUC-JP", () => {
 
   it("EUC-JP のテキストを、半角カタカナとして読めてしまう Shift_JIS より先に並べる", () => {
     // EUC-JP の「あいう」= A4 A2 A4 A4 A4 A6(Shift_JIS では半角カタカナ「､｢､､､ｦ」)
-    const result = decodeBase64(encodeBase64Bytes(new Uint8Array([0xa4, 0xa2, 0xa4, 0xa4, 0xa4, 0xa6])));
+    const result = decodeBase64(
+      encodeBase64Bytes(new Uint8Array([0xa4, 0xa2, 0xa4, 0xa4, 0xa4, 0xa6]))
+    );
     expect(result.legacyTexts?.[0]).toEqual({ encoding: "EUC-JP", text: "あいう" });
   });
 

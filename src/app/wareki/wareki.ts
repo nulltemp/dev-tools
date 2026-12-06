@@ -48,9 +48,7 @@ export interface EraYear {
   to?: { month: number; day: number };
 }
 
-export type Result<T> =
-  | { ok: true; value: T; warning?: string }
-  | { ok: false; error: string };
+export type Result<T> = { ok: true; value: T; warning?: string } | { ok: false; error: string };
 
 const fail = (error: string): { ok: false; error: string } => ({ ok: false, error });
 
@@ -82,7 +80,8 @@ export const lastEraYear = (era: Era): number | undefined => {
 export const formatEraYearNumber = (year: number) => (year === 1 ? "元" : String(year));
 
 /** 「令和元年」 */
-export const formatEraYear = (era: Era, year: number) => `${era.name}${formatEraYearNumber(year)}年`;
+export const formatEraYear = (era: Era, year: number) =>
+  `${era.name}${formatEraYearNumber(year)}年`;
 
 /** 「R1」 */
 export const formatEraYearShort = (era: Era, year: number) => `${era.letter}${year}`;

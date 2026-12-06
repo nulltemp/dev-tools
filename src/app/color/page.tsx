@@ -27,14 +27,15 @@ import {
 const { name, description } = findTool("/color");
 
 // 半透明の色が分かるよう、見本の下に市松模様を敷く
-const CHECKERBOARD =
-  "repeating-conic-gradient(#c8c8c8 0% 25%, #ffffff 0% 50%) 0 0 / 16px 16px";
+const CHECKERBOARD = "repeating-conic-gradient(#c8c8c8 0% 25%, #ffffff 0% 50%) 0 0 / 16px 16px";
 
 const swatchSx = (color: Color | undefined) => ({
   border: 1,
   borderColor: "divider",
   borderRadius: 1,
-  background: color ? `linear-gradient(${formatRgb(color)}, ${formatRgb(color)}), ${CHECKERBOARD}` : CHECKERBOARD,
+  background: color
+    ? `linear-gradient(${formatRgb(color)}, ${formatRgb(color)}), ${CHECKERBOARD}`
+    : CHECKERBOARD,
 });
 
 // <input type="color"> は #rrggbb(不透明)だけを扱う
@@ -253,7 +254,8 @@ export default function ColorPage() {
               color={result?.ok ? result.color : undefined}
             />
             <Typography variant="body2" sx={{ color: "text.secondary" }}>
-              #rgb・#rgba・#rrggbb・#rrggbbaa、rgb()・rgba()、hsl()・hsla() に対応しています(「,」区切りと空白区切りのどちらも可)
+              #rgb・#rgba・#rrggbb・#rrggbbaa、rgb()・rgba()、hsl()・hsla()
+              に対応しています(「,」区切りと空白区切りのどちらも可)
             </Typography>
           </Stack>
         </Paper>
