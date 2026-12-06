@@ -35,6 +35,7 @@ npm run dev      # 開発サーバー起動 (Next.js + Turbopack) http://localho
 npm run build    # 本番ビルド
 npm run start    # 本番ビルド (out/) を http://127.0.0.1:4203 で配信（E2E が使うポート）
 npm run lint     # ESLint (eslint .)
+npm run format   # Prettier で整形 (npm run format:check は確かめるだけ。Markdown は対象外)
 npm test         # テスト実行 (Vitest)
 ```
 
