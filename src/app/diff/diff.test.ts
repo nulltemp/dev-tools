@@ -176,7 +176,9 @@ describe("formatUnified", () => {
   });
 
   it("空のテキストとの差分は開始行を0にする", () => {
-    expect(formatUnified(diffLines("", "a").lines)).toBe("--- before\n+++ after\n@@ -0,0 +1 @@\n+a\n");
+    expect(formatUnified(diffLines("", "a").lines)).toBe(
+      "--- before\n+++ after\n@@ -0,0 +1 @@\n+a\n"
+    );
     expect(formatUnified(diffLines("a\nb", "").lines)).toBe(
       "--- before\n+++ after\n@@ -1,2 +0,0 @@\n-a\n-b\n"
     );

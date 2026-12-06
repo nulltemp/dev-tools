@@ -38,7 +38,10 @@ export const parseInteger = (input: string, base: Base): ParseResult | null => {
     skipSeparators();
   }
 
-  const prefix = chars.slice(i, i + 2).join("").toLowerCase();
+  const prefix = chars
+    .slice(i, i + 2)
+    .join("")
+    .toLowerCase();
   const prefixBase = PREFIX_BASES[prefix];
   if (prefixBase !== undefined && !(base === 16 && prefix === "0b")) {
     if (prefixBase !== base) {

@@ -9,7 +9,8 @@ import {
   uuidV7,
 } from "./uuid";
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-([0-9a-f])[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-([0-9a-f])[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 const fixedBytes = (value: number) => (length: number) => new Uint8Array(length).fill(value);
 
@@ -122,9 +123,7 @@ describe("parseUuid", () => {
 
   it("1970年より前の v1 の時刻は負のミリ秒になる", () => {
     // 1582-10-15 00:00:00 UTC ちょうど
-    expect(info("00000000-0000-1000-8000-000000000000").timestampMs).toBe(
-      Date.UTC(1582, 9, 15)
-    );
+    expect(info("00000000-0000-1000-8000-000000000000").timestampMs).toBe(Date.UTC(1582, 9, 15));
   });
 
   it("時刻を含まないバージョンには時刻を付けない", () => {

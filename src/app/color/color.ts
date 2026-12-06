@@ -26,7 +26,10 @@ const parseHex = (input: string): ParseResult => {
   const digits = input.startsWith("#") ? input.slice(1) : input;
   const invalid = Array.from(digits).find((char) => !/^[0-9a-f]$/i.test(char));
   if (invalid !== undefined) {
-    return { ok: false, error: `「${invalid}」は16進数のカラーコードに使えません(0〜9・a〜f だけです)` };
+    return {
+      ok: false,
+      error: `「${invalid}」は16進数のカラーコードに使えません(0〜9・a〜f だけです)`,
+    };
   }
   if (![3, 4, 6, 8].includes(digits.length)) {
     return {
@@ -35,9 +38,7 @@ const parseHex = (input: string): ParseResult => {
     };
   }
   const short = digits.length <= 4;
-  const pairs = short
-    ? Array.from(digits, (d) => d + d)
-    : (digits.match(/../g) ?? []);
+  const pairs = short ? Array.from(digits, (d) => d + d) : (digits.match(/../g) ?? []);
   const [r, g, b, a = "ff"] = pairs.map((p) => p.toLowerCase());
   return {
     ok: true,
@@ -72,11 +73,15 @@ const splitArguments = (
   }
   const slashParts = text.split("/");
   if (slashParts.length > 2) return { error: "「/」は透明度の前に1つだけ書けます" };
-  const values = slashParts[0].trim().split(/\s+/).filter((p) => p !== "");
+  const values = slashParts[0]
+    .trim()
+    .split(/\s+/)
+    .filter((p) => p !== "");
   if (values.length !== 3) return countError;
   if (slashParts.length === 2) {
     const alpha = slashParts[1].trim();
-    if (alpha === "" || /\s/.test(alpha)) return { error: "「/」の後には透明度を1つだけ書いてください" };
+    if (alpha === "" || /\s/.test(alpha))
+      return { error: "「/」の後には透明度を1つだけ書いてください" };
     return { values, alpha };
   }
   return { values };

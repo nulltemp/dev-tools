@@ -14,7 +14,20 @@ interface FieldSpec {
   namesOffset?: number;
 }
 
-const MONTH_NAMES = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const MONTH_NAMES = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
+];
 const WEEKDAY_NAMES = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
 const FIELDS: FieldSpec[] = [
@@ -179,7 +192,8 @@ const matchesDay = (schedule: CronSchedule, day: number, weekday: number): boole
 
 const WEEKDAY_JA = ["日", "月", "火", "水", "木", "金", "土"];
 
-const isEverything = (field: CronField) => field.items.length === 1 && field.items[0].all && field.items[0].step === 1;
+const isEverything = (field: CronField) =>
+  field.items.length === 1 && field.items[0].all && field.items[0].step === 1;
 
 // 1項目を「9時〜17時」「15分ごと」などの言葉にする。
 // every は「*」のときの言葉(毎分など)、stepUnit はステップの単位(分・時間・日・か月)
@@ -191,7 +205,8 @@ const describeItem = (
 ): string => {
   const steps = `${item.step}${stepUnit}ごと`;
   if (item.all) return item.step === 1 ? every : steps;
-  const range = item.start === item.end ? format(item.start) : `${format(item.start)}〜${format(item.end)}`;
+  const range =
+    item.start === item.end ? format(item.start) : `${format(item.start)}〜${format(item.end)}`;
   if (item.step === 1) return range;
   return item.open ? `${format(item.start)}から${steps}` : `${range}の${steps}`;
 };
@@ -211,7 +226,7 @@ const describeWeekdayValues = (values: Set<number>): string[] => {
   const first = sorted.find((d) => !values.has((d + 6) % 7)) ?? 0;
   const days = [...sorted.filter((d) => d >= first), ...sorted.filter((d) => d < first)];
   const parts: string[] = [];
-  for (let i = 0; i < days.length; ) {
+  for (let i = 0; i < days.length;) {
     let j = i;
     while (j + 1 < days.length && days[j + 1] === (days[j] + 1) % 7) j++;
     if (j - i >= 2) parts.push(`${WEEKDAY_JA[days[i]]}〜${WEEKDAY_JA[days[j]]}`);
@@ -234,9 +249,8 @@ const describeWeekdays = (field: CronField): string => {
         // 「*」は日〜土(7 の日曜日は 0 と重なるので数えない)
         const end = item.all ? 6 : item.end;
         if (item.step !== 1) {
-          return Array.from(
-            { length: Math.floor((end - item.start) / item.step) + 1 },
-            (_, i) => name(item.start + i * item.step)
+          return Array.from({ length: Math.floor((end - item.start) / item.step) + 1 }, (_, i) =>
+            name(item.start + i * item.step)
           ).join("・");
         }
         return item.start === end ? name(item.start) : `${name(item.start)}〜${name(end)}`;
@@ -261,7 +275,9 @@ const describeTime = (schedule: CronSchedule): string => {
   const times = describeTimes(schedule);
   if (times) return times;
   const { minute, hour } = schedule;
-  const minutePart = isEverything(minute) ? "毎分" : describeField(minute, (n) => `${n}分`, "毎分", "分");
+  const minutePart = isEverything(minute)
+    ? "毎分"
+    : describeField(minute, (n) => `${n}分`, "毎分", "分");
   if (isEverything(hour)) return isEverything(minute) ? "毎分" : `毎時 ${minutePart}`;
   const hourPart = describeField(hour, (n) => `${n}時`, "毎時", "時間");
   // 「9時〜17時」の各時の何分か、が分かるよう「台」を付ける(「2時間ごと」の後には付けない)
@@ -270,7 +286,9 @@ const describeTime = (schedule: CronSchedule): string => {
 
 const describeDate = (schedule: CronSchedule): string => {
   const { dayOfMonth, month, dayOfWeek } = schedule;
-  const monthPart = isEverything(month) ? "" : describeField(month, (n) => `${n}月`, "毎月", "か月");
+  const monthPart = isEverything(month)
+    ? ""
+    : describeField(month, (n) => `${n}月`, "毎月", "か月");
   const domAll = isEverything(dayOfMonth);
   const dowAll = isEverything(dayOfWeek);
   const domPart = describeField(dayOfMonth, (n) => `${n}日`, "毎日", "日");
@@ -313,7 +331,13 @@ const fromWallTime = (
     .map((probe) => asUtc - timeZoneOffsetMs(new Date(probe), timeZone))
     .filter((ms) => {
       const w = toWallTime(new Date(ms), timeZone);
-      return w.year === year && w.month === month && w.day === day && w.hour === hour && w.minute === minute;
+      return (
+        w.year === year &&
+        w.month === month &&
+        w.day === day &&
+        w.hour === hour &&
+        w.minute === minute
+      );
     });
   return candidates.length > 0 ? new Date(Math.min(...candidates)) : undefined;
 };
@@ -340,7 +364,11 @@ export const nextRuns = (
       if (i === 0 && h < start.hour - 2) continue;
       for (const min of minutes) {
         const date = fromWallTime(y, m, d, h, min, timeZone);
-        if (date && date.getTime() > now.getTime() && runs.every((r) => r.getTime() !== date.getTime())) {
+        if (
+          date &&
+          date.getTime() > now.getTime() &&
+          runs.every((r) => r.getTime() !== date.getTime())
+        ) {
           runs.push(date);
           if (runs.length >= count) return runs.sort((a, b) => a.getTime() - b.getTime());
         }

@@ -11,7 +11,13 @@ const HEX_DUMP_LIMIT = 256;
 
 // テキストとして読めないデコード結果(画像などのバイナリ)の表示。
 // バイト数と先頭の16進ダンプ、画像ならプレビュー、ファイルとしての保存を出す
-export default function BinaryResult({ bytes, mimeType }: { bytes: Uint8Array; mimeType?: string }) {
+export default function BinaryResult({
+  bytes,
+  mimeType,
+}: {
+  bytes: Uint8Array;
+  mimeType?: string;
+}) {
   const fileName = downloadFileName(mimeType);
 
   // Blob の URL はクリックしたときにだけ作り、保存が始まったら破棄する
@@ -50,9 +56,7 @@ export default function BinaryResult({ bytes, mimeType }: { bytes: Uint8Array; m
       )}
       <CodeBlock
         title={
-          bytes.length > HEX_DUMP_LIMIT
-            ? `16進ダンプ(先頭${HEX_DUMP_LIMIT}バイト)`
-            : "16進ダンプ"
+          bytes.length > HEX_DUMP_LIMIT ? `16進ダンプ(先頭${HEX_DUMP_LIMIT}バイト)` : "16進ダンプ"
         }
         text={hexDump(bytes, HEX_DUMP_LIMIT)}
         copyLabel="16進ダンプをコピー"

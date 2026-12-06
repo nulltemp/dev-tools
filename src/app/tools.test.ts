@@ -22,14 +22,11 @@ describe("tools", () => {
     }
   );
 
-  it.each(tools.map((t) => [t.href]))(
-    "%s に page.tsx と layout.tsx が存在する",
-    (href) => {
-      const dir = path.join(__dirname, href);
-      expect(existsSync(path.join(dir, "page.tsx"))).toBe(true);
-      expect(existsSync(path.join(dir, "layout.tsx"))).toBe(true);
-    }
-  );
+  it.each(tools.map((t) => [t.href]))("%s に page.tsx と layout.tsx が存在する", (href) => {
+    const dir = path.join(__dirname, href);
+    expect(existsSync(path.join(dir, "page.tsx"))).toBe(true);
+    expect(existsSync(path.join(dir, "layout.tsx"))).toBe(true);
+  });
 });
 
 describe("toolMetadata", () => {

@@ -16,10 +16,8 @@ class JsonSyntaxError extends Error {
 
 const WHITESPACE = new Set([" ", "\t", "\n", "\r"]);
 const SIMPLE_ESCAPES = new Set(['"', "\\", "/", "b", "f", "n", "r", "t"]);
-const isDigit = (char: string | undefined) =>
-  char !== undefined && char >= "0" && char <= "9";
-const isHexDigit = (char: string | undefined) =>
-  char !== undefined && /^[0-9a-fA-F]$/.test(char);
+const isDigit = (char: string | undefined) => char !== undefined && char >= "0" && char <= "9";
+const isHexDigit = (char: string | undefined) => char !== undefined && /^[0-9a-fA-F]$/.test(char);
 
 // 位置を人が数える「行・文字」に直す。サロゲートペアの絵文字なども1文字と数える
 const toLocation = (input: string, position: number) => {
@@ -43,7 +41,7 @@ export const findJsonError = (input: string): JsonErrorLocation | null => {
   const unexpected = (): never => {
     if (i >= input.length) fail("JSONが途中で終わっています");
     const char = Array.from(input.slice(i))[0];
-    if (char === "'") fail("文字列はダブルクォート(\")で囲む必要があります");
+    if (char === "'") fail('文字列はダブルクォート(")で囲む必要があります');
     if (char === "\n" || char === "\r") fail("予期しない改行があります");
     if (WHITESPACE.has(char)) fail("予期しない空白があります");
     return fail(`予期しない文字「${char}」があります`);
@@ -138,7 +136,7 @@ export const findJsonError = (input: string): JsonErrorLocation | null => {
     while (true) {
       if (input[i] !== '"') {
         if (input[i] === "'" || i >= input.length) unexpected();
-        fail("キーはダブルクォート(\")で囲んだ文字列にする必要があります");
+        fail('キーはダブルクォート(")で囲んだ文字列にする必要があります');
       }
       parseString();
       skipWhitespace();

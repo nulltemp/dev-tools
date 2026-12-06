@@ -27,22 +27,26 @@ export const tools: Tool[] = [
   {
     href: "/char-count",
     name: "文字数カウンター",
-    description: "テキストの文字数を、空白・改行を除いた文字数、行数、UTF-8のバイト数とあわせてカウントします",
+    description:
+      "テキストの文字数を、空白・改行を除いた文字数、行数、UTF-8のバイト数とあわせてカウントします",
   },
   {
     href: "/json-formatter",
     name: "JSON整形",
-    description: "JSONをインデント幅を選んで整形、または1行に圧縮(minify)し、構文エラーはその位置を示します",
+    description:
+      "JSONをインデント幅を選んで整形、または1行に圧縮(minify)し、構文エラーはその位置を示します",
   },
   {
     href: "/jwt-decoder",
     name: "JWTデコーダー",
-    description: "JWTのヘッダーとペイロードをデコードして表示し、発行日時・有効期限(iat・nbf・exp)を日時に直します",
+    description:
+      "JWTのヘッダーとペイロードをデコードして表示し、発行日時・有効期限(iat・nbf・exp)を日時に直します",
   },
   {
     href: "/unix-timestamp",
     name: "Unixタイムスタンプ変換",
-    description: "Unixタイムスタンプ(秒・ミリ秒・マイクロ秒・ナノ秒)と日時を、ローカル時刻・UTC・ISO 8601で相互に変換します",
+    description:
+      "Unixタイムスタンプ(秒・ミリ秒・マイクロ秒・ナノ秒)と日時を、ローカル時刻・UTC・ISO 8601で相互に変換します",
   },
   {
     href: "/base64",
@@ -53,7 +57,8 @@ export const tools: Tool[] = [
   {
     href: "/url-encode",
     name: "URLエンコード・デコード",
-    description: "テキストをURLのパーセントエンコード形式に変換、またはデコードします(スペースを「+」にするフォーム形式にも対応)",
+    description:
+      "テキストをURLのパーセントエンコード形式に変換、またはデコードします(スペースを「+」にするフォーム形式にも対応)",
   },
   {
     href: "/url-parse",
@@ -64,12 +69,14 @@ export const tools: Tool[] = [
   {
     href: "/html-escape",
     name: "HTMLエスケープ",
-    description: "HTMLの特殊文字(<・>・&など)を文字参照にエスケープ、または文字参照を元の文字に戻します",
+    description:
+      "HTMLの特殊文字(<・>・&など)を文字参照にエスケープ、または文字参照を元の文字に戻します",
   },
   {
     href: "/uuid",
     name: "UUID生成",
-    description: "UUID(v4・v7)を大文字・ハイフンなしなどの書式でまとめて生成し、UUIDのバージョンやv7の生成日時を解析します",
+    description:
+      "UUID(v4・v7)を大文字・ハイフンなしなどの書式でまとめて生成し、UUIDのバージョンやv7の生成日時を解析します",
   },
   {
     href: "/password",
@@ -94,7 +101,8 @@ export const tools: Tool[] = [
   {
     href: "/base-convert",
     name: "進数変換",
-    description: "整数を2進数・8進数・10進数・16進数に相互に変換します(大きな整数・負の数・0xなどの接頭辞・桁区切りに対応)",
+    description:
+      "整数を2進数・8進数・10進数・16進数に相互に変換します(大きな整数・負の数・0xなどの接頭辞・桁区切りに対応)",
   },
   {
     href: "/color",
@@ -110,12 +118,14 @@ export const tools: Tool[] = [
   {
     href: "/wareki",
     name: "和暦・西暦変換",
-    description: "西暦と和暦(明治〜令和の元号)を相互に変換し、年月日なら改元日の前後も正しく元号を判定します",
+    description:
+      "西暦と和暦(明治〜令和の元号)を相互に変換し、年月日なら改元日の前後も正しく元号を判定します",
   },
   {
     href: "/zenkaku-hankaku",
     name: "全角・半角変換",
-    description: "英数字・記号・スペース・カタカナを、種類を選んで全角から半角、半角から全角に変換します",
+    description:
+      "英数字・記号・スペース・カタカナを、種類を選んで全角から半角、半角から全角に変換します",
   },
 ];
 

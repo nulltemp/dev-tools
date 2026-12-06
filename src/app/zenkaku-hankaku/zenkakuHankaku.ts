@@ -32,13 +32,16 @@ const FULLWIDTH_OFFSET = 0xff01 - 0x21;
 const asciiKind = (code: number): "alnum" | "symbol" | null => {
   if (code < 0x21 || code > 0x7e) return null;
   const isAlnum =
-    (code >= 0x30 && code <= 0x39) || (code >= 0x41 && code <= 0x5a) || (code >= 0x61 && code <= 0x7a);
+    (code >= 0x30 && code <= 0x39) ||
+    (code >= 0x41 && code <= 0x5a) ||
+    (code >= 0x61 && code <= 0x7a);
   return isAlnum ? "alnum" : "symbol";
 };
 
 // 半角カタカナ(U+FF61〜U+FF9D)と、対応する全角の文字(同じ並び)
 const HALF_KANA = "｡｢｣､･ｦｧｨｩｪｫｬｭｮｯｰｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ";
-const FULL_KANA = "。「」、・ヲァィゥェォャュョッーアイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン";
+const FULL_KANA =
+  "。「」、・ヲァィゥェォャュョッーアイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン";
 // 濁点を付けられる文字と付けた文字、半濁点を付けられる文字と付けた文字(全角)
 const DAKUTEN_BASE = "カキクケコサシスセソタチツテトハヒフヘホウワヲ";
 const DAKUTEN_VOICED = "ガギグゲゴザジズゼゾダヂヅデドバビブベボヴヷヺ";

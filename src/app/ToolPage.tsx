@@ -25,9 +25,7 @@ export default function ToolPage({
       <Box component="header" sx={{ mb: 3 }}>
         <Typography variant="h1">{title}</Typography>
         {description && (
-          <Typography sx={{ color: "text.secondary", mt: 0.5 }}>
-            {description}
-          </Typography>
+          <Typography sx={{ color: "text.secondary", mt: 0.5 }}>{description}</Typography>
         )}
       </Box>
       {children}

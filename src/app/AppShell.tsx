@@ -188,7 +188,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         component="main"
         id="main"
         tabIndex={-1}
-        sx={{ flex: 1, minWidth: 0, outline: "none", px: { xs: 2, sm: 3, md: 5 }, py: { xs: 3, md: 5 } }}
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          outline: "none",
+          px: { xs: 2, sm: 3, md: 5 },
+          py: { xs: 3, md: 5 },
+        }}
       >
         {/* 狭い画面で固定の AppBar に隠れないよう、その高さぶん空ける */}
         <Toolbar sx={{ display: { md: "none" } }} />

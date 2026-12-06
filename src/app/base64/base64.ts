@@ -30,8 +30,7 @@ const LEGACY_ENCODINGS: { encoding: LegacyEncoding; label: string }[] = [
 
 // 半角カタカナ(U+FF61〜U+FF9F)の数。EUC-JP の「あ」(A4 A2)は Shift_JIS としても
 // 半角カタカナ2文字「､｢」として読めてしまうので、少ないほうをもっともらしいとみなす
-const countHalfwidthKana = (text: string): number =>
-  (text.match(/[\uff61-\uff9f]/g) ?? []).length;
+const countHalfwidthKana = (text: string): number => (text.match(/[\uff61-\uff9f]/g) ?? []).length;
 
 // UTF-8 として読めないバイト列を Shift_JIS・EUC-JP として読んでみる。
 // どちらの文字コードでも、たまたま読めてしまうバイナリは多いので、
@@ -116,7 +115,8 @@ export const decodeBase64 = (input: string): DecodeBase64Result => {
   } catch {
     return {
       ok: false,
-      error: "デコード結果がUTF-8のテキストではありません(画像などのバイナリデータの可能性があります)",
+      error:
+        "デコード結果がUTF-8のテキストではありません(画像などのバイナリデータの可能性があります)",
       bytes,
       legacyTexts: decodeLegacyText(bytes, mimeType),
       ...(mimeType && { mimeType }),
@@ -130,7 +130,10 @@ const SIGNATURES: { mime: string; bytes: (number | null)[] }[] = [
   { mime: "image/jpeg", bytes: [0xff, 0xd8, 0xff] },
   { mime: "image/gif", bytes: [0x47, 0x49, 0x46, 0x38] },
   // RIFF????WEBP
-  { mime: "image/webp", bytes: [0x52, 0x49, 0x46, 0x46, null, null, null, null, 0x57, 0x45, 0x42, 0x50] },
+  {
+    mime: "image/webp",
+    bytes: [0x52, 0x49, 0x46, 0x46, null, null, null, null, 0x57, 0x45, 0x42, 0x50],
+  },
   { mime: "application/pdf", bytes: [0x25, 0x50, 0x44, 0x46, 0x2d] },
   { mime: "application/zip", bytes: [0x50, 0x4b, 0x03, 0x04] },
 ];
@@ -171,4 +174,5 @@ export const downloadFileName = (mimeType: string | undefined): string =>
 
 // <img> でプレビューしてよい MIME か(img 要素の SVG はスクリプトを実行しない)
 export const isPreviewableImage = (mimeType: string | undefined): boolean =>
-  !!mimeType && /^image\/(png|jpeg|gif|webp|svg\+xml|bmp|avif|x-icon|vnd\.microsoft\.icon)$/.test(mimeType);
+  !!mimeType &&
+  /^image\/(png|jpeg|gif|webp|svg\+xml|bmp|avif|x-icon|vnd\.microsoft\.icon)$/.test(mimeType);

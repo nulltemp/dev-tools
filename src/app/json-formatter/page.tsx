@@ -33,7 +33,7 @@ export default function JsonFormatterPage() {
 
   const show = (outcome: FormatJsonResult, title: string) => {
     setResult(
-      outcome.ok ? { title, copyLabel: `${title}をコピー`, text: outcome.formatted } : null,
+      outcome.ok ? { title, copyLabel: `${title}をコピー`, text: outcome.formatted } : null
     );
     setError(outcome.ok ? null : outcome.error);
   };

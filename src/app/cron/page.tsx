@@ -112,7 +112,10 @@ export default function CronPage() {
                   <CopyButton text={meaning} label="意味をコピー" />
                 </Stack>
                 {result.schedule.expression !== input.trim() && (
-                  <Typography variant="body2" sx={{ color: "text.secondary", fontFamily: "var(--font-mono)" }}>
+                  <Typography
+                    variant="body2"
+                    sx={{ color: "text.secondary", fontFamily: "var(--font-mono)" }}
+                  >
                     = {result.schedule.expression}
                   </Typography>
                 )}
@@ -127,7 +130,8 @@ export default function CronPage() {
                 </Typography>
                 {runs.length === 0 ? (
                   <Alert severity="info">
-                    {MAX_SEARCH_YEARS}年以内に実行される日時がありません(2月30日のような存在しない日を指定している可能性があります)
+                    {MAX_SEARCH_YEARS}
+                    年以内に実行される日時がありません(2月30日のような存在しない日を指定している可能性があります)
                   </Alert>
                 ) : (
                   <Box
