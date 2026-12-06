@@ -717,6 +717,44 @@ test.describe("cron式の解説", () => {
   });
 });
 
+test.describe("和暦・西暦変換", () => {
+  test("西暦の年・日付を和暦に、和暦を西暦に変換し、期間外の和暦は警告する", async ({ page }) => {
+    await page.goto("/wareki");
+    const seireki = page.getByLabel("変換する西暦");
+    await seireki.fill("2019");
+    await expect(definition(page, "和暦(4月30日まで)")).toHaveText("平成31年");
+    await expect(definition(page, "和暦(5月1日から)")).toHaveText("令和元年");
+    await expect(definition(page, "略記(5月1日から)")).toHaveText("R1");
+    await expect(page.getByText("2019年は5月1日に平成から令和に改元されました")).toBeVisible();
+
+    await seireki.fill("1989-01-07");
+    await expect(definition(page, "和暦")).toHaveText("昭和64年1月7日");
+    await seireki.fill("1989/1/8");
+    await expect(definition(page, "和暦")).toHaveText("平成元年1月8日");
+    await expect(definition(page, "曜日")).toHaveText("日曜日");
+
+    await seireki.fill("1867");
+    await expect(errorAlert(page)).toContainText("明治より前");
+    await seireki.fill("");
+    await expect(errorAlert(page)).toHaveCount(0);
+
+    const wareki = page.getByLabel("変換する和暦");
+    await wareki.fill("R7");
+    await expect(definition(page, "西暦")).toHaveText("2025年");
+    await wareki.fill("H31.4.30");
+    await expect(definition(page, "西暦")).toHaveText("2019年4月30日");
+    await expect(definition(page, "ISO 8601")).toHaveText("2019-04-30");
+
+    await wareki.fill("平成32年");
+    await expect(page.locator(".MuiAlert-colorWarning")).toContainText("平成32年という年はありません");
+    await expect(definition(page, "西暦")).toHaveText("2020年");
+    await expect(definition(page, "和暦")).toHaveText("令和2年");
+
+    await wareki.fill("令和7年2月30日");
+    await expect(errorAlert(page)).toContainText("存在しない日付です");
+  });
+});
+
 test.describe("全角・半角変換", () => {
   test("全角を半角に、半角を全角に変換し、対象の種類を選べる", async ({ page }) => {
     await page.goto("/zenkaku-hankaku");
