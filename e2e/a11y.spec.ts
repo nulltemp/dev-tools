@@ -181,6 +181,17 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
     },
   },
   {
+    // 文字の一覧の表(見えない文字の枠)・見えない文字の警告・正規化の説明と結果
+    name: "Unicode文字の解析・正規化の結果",
+    path: "/unicode",
+    fill: async (page) => {
+      await page.getByLabel("解析するテキスト").fill("ｶﾞか\u3099\u200b\ufeff😀");
+      await expect(page.getByRole("table", { name: "文字の一覧" })).toBeVisible();
+      await expect(page.locator(".MuiAlert-colorWarning")).toBeVisible();
+      await expect(resultBlock(page, "NFKC(入力と異なる)")).toBeVisible();
+    },
+  },
+  {
     name: "パスワード生成の結果",
     path: "/password",
     fill: async (page) => {

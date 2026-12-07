@@ -797,3 +797,44 @@ test.describe("全角・半角変換", () => {
     await expect(resultBlock(page, "変換結果")).toHaveCount(0);
   });
 });
+
+test.describe("Unicode文字の解析・正規化", () => {
+  test("文字を1つずつ表にし、見えない文字を知らせ、正規化の結果を出す", async ({ page }) => {
+    await page.goto("/unicode");
+    // 「か」+ 結合用濁点、ゼロ幅スペース、絵文字(サロゲートペア)
+    await page.getByLabel("解析するテキスト").fill("か\u3099\u200b😀");
+    await expect(definition(page, "文字数(コードポイント)")).toHaveText("4");
+    await expect(definition(page, "UTF-16 のコード単位数")).toHaveText("5");
+    await expect(definition(page, "UTF-8 のバイト数")).toHaveText("13");
+
+    const table = page.getByRole("table", { name: "文字の一覧" });
+    const rows = table.locator("tbody tr");
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0)).toContainText("U+304B");
+    await expect(rows.nth(0)).toContainText("E3 81 8B");
+    await expect(rows.nth(1)).toContainText("結合用濁点");
+    await expect(rows.nth(2)).toContainText("ZWSP");
+    await expect(rows.nth(2)).toContainText("ゼロ幅スペース");
+    await expect(rows.nth(3)).toContainText("D83D DE00");
+    await expect(rows.nth(3)).toContainText("F0 9F 98 80");
+
+    await expect(page.locator(".MuiAlert-colorWarning")).toContainText(
+      "ゼロ幅スペース(U+200B) 1 個"
+    );
+    await expect(
+      page.locator(".MuiAlert-colorInfo").filter({ hasText: "濁点・半濁点が分かれた文字" })
+    ).toBeVisible();
+    await expect(resultBlock(page, "NFC(入力と異なる)").locator("pre")).toHaveText("が\u200b😀");
+    await expect(resultBlock(page, "NFD(入力と同じ)")).toBeVisible();
+
+    await page.getByLabel("解析するテキスト").fill("ＡｶﾞA");
+    await expect(page.locator(".MuiAlert-colorWarning")).toHaveCount(0);
+    await expect(page.locator(".MuiAlert-colorInfo").filter({ hasText: "互換文字" })).toContainText(
+      "Ａ ｶ ﾞ"
+    );
+    await expect(resultBlock(page, "NFKC(入力と異なる)").locator("pre")).toHaveText("AガA");
+
+    await page.getByLabel("解析するテキスト").fill("");
+    await expect(table).toHaveCount(0);
+  });
+});
