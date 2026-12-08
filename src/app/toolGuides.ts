@@ -454,7 +454,7 @@ export const toolGuides: Record<string, ToolGuide> = {
       },
       {
         title: "読める書き方",
-        text: "#rgb・#rgba・#rrggbb・#rrggbbaa、rgb()・rgba()、hsl()・hsla() を読めます。rgb(51, 102, 153) のような「,」区切りも、rgb(51 102 153 / 50%) のような空白区切り(「/」の後に透明度)も使えます。範囲外の値や読めない書き方は、どの値が問題かを表示します。",
+        text: "#rgb・#rgba・#rrggbb・#rrggbbaa、rgb()・rgba()、hsl()・hsla() と、red・rebeccapurple・transparent のような CSS の色名(148色、大文字・小文字は区別しません)を読めます。変換した色が色名と一致するときは、その色名も表示します。rgb(51, 102, 153) のような「,」区切りも、rgb(51 102 153 / 50%) のような空白区切り(「/」の後に透明度)も使えます。範囲外の値や読めない書き方は、どの値が問題かを表示します。",
       },
       {
         title: "コントラスト比をチェックする",

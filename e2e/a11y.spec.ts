@@ -124,8 +124,10 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
     name: "カラーコード変換の結果",
     path: "/color",
     fill: async (page) => {
-      await page.getByLabel("変換するカラーコード").fill("#369");
-      await expect(definition(page, "HEX")).toHaveText("#336699");
+      // 色名の行も出る色
+      await page.getByLabel("変換するカラーコード").fill("rebeccapurple");
+      await expect(definition(page, "HEX")).toHaveText("#663399");
+      await expect(definition(page, "色名")).toHaveText("rebeccapurple");
       // 合格と不合格の両方が出る組み合わせ(4.47:1)。利用者が選んだ色で描くサンプル文字は
       // aria-hidden なので axe のコントラストの検査の対象外で、除外しなくても違反にならない
       await page.getByLabel("文字色", { exact: true }).fill("#777777");

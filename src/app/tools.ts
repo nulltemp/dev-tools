@@ -108,7 +108,7 @@ export const tools: Tool[] = [
     href: "/color",
     name: "カラーコード変換",
     description:
-      "カラーコードをHEX・RGB・HSLに相互に変換し、文字色と背景色のコントラスト比(WCAG)を確かめます",
+      "カラーコードや色名をHEX・RGB・HSLに相互に変換し、文字色と背景色のコントラスト比(WCAG)を確かめます",
   },
   {
     href: "/cron",
