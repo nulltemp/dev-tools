@@ -166,6 +166,9 @@ describe("parseUuid", () => {
       "36文字目の「g」は16進数(0〜9、a〜f)ではありません"
     );
     // urn:uuid: や空白を取り除く前の、入力の何文字目かで数える
+    expect(error("017f22e2\u200b-79b0-7cc3-98c4-dc0c0c07398f")).toBe(
+      "9文字目のU+200B(ゼロ幅スペース)は16進数(0〜9、a〜f)ではありません"
+    );
     expect(error(" urn:uuid:z17f22e2-79b0-7cc3-98c4-dc0c0c07398f")).toMatch(/^11文字目の「z」/);
   });
 

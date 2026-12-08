@@ -15,6 +15,7 @@ import { findTool } from "../tools";
 import { toolGuides } from "../toolGuides";
 import {
   checkContrast,
+  colorName,
   contrastRatio,
   formatHex,
   formatHsl,
@@ -109,6 +110,8 @@ function Conversions({ color }: { color: Color }) {
     { label: "RGB", text: formatRgb(color) },
     { label: "HSL", text: formatHsl(color) },
   ];
+  const named = colorName(color);
+  if (named) rows.push({ label: "色名", text: named });
   return (
     <Paper variant="outlined" sx={{ px: { xs: 2, sm: 2.5 }, py: 1 }}>
       <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ py: 1 }}>
@@ -248,14 +251,14 @@ export default function ColorPage() {
             <ColorInput
               label="カラーコード"
               ariaLabel="変換するカラーコード"
-              placeholder="例: #336699、rgb(51 102 153 / 50%)、hsl(210, 50%, 40%)"
+              placeholder="例: #336699、rgb(51 102 153 / 50%)、hsl(210, 50%, 40%)、red"
               value={input}
               onChange={setInput}
               color={result?.ok ? result.color : undefined}
             />
             <Typography variant="body2" sx={{ color: "text.secondary" }}>
-              #rgb・#rgba・#rrggbb・#rrggbbaa、rgb()・rgba()、hsl()・hsla()
-              に対応しています(「,」区切りと空白区切りのどちらも可)
+              #rgb・#rgba・#rrggbb・#rrggbbaa、rgb()・rgba()、hsl()・hsla()、CSS
+              の色名(red・transparent など)に対応しています(「,」区切りと空白区切りのどちらも可)
             </Typography>
           </Stack>
         </Paper>

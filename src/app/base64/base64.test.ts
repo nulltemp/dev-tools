@@ -67,6 +67,10 @@ describe("decodeBase64", () => {
       ok: false,
       error: "Base64で使えない文字「*」が含まれています",
     });
+    expect(decodeBase64("aGVs\u200bbG8=")).toMatchObject({
+      ok: false,
+      error: "Base64で使えない文字U+200B(ゼロ幅スペース)が含まれています",
+    });
   });
 
   it("途中の = はエラーにする", () => {

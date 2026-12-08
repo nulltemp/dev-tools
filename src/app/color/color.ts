@@ -6,9 +6,11 @@ export interface Color {
   a: number;
 }
 
+import { NAMED_COLORS } from "./namedColors";
+
 export type ParseResult = { ok: true; color: Color } | { ok: false; error: string };
 
-const FORMAT_HINT = "#rrggbb・rgb()・hsl() のいずれかの形式で入力してください";
+const FORMAT_HINT = "#rrggbb・rgb()・hsl()・色名(red など)のいずれかの形式で入力してください";
 
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
 
@@ -164,10 +166,15 @@ const parseHsl = (name: string, body: string): ParseResult => {
 // - rgb()・rgba():「,」区切りと空白区切り(「/」の後に透明度)。値は0〜255 か 0%〜100%
 // - hsl()・hsla():色相は角度(deg は省略可、360 以上や負の値は回して読む)、彩度・明度は0%〜100%
 // - 透明度は0〜1 か 0%〜100%
+// - CSS の色名(red・rebeccapurple など148色と transparent。大文字も可)
 // 範囲外の値は CSS のように丸めず、エラーにしてどの値かを伝える
 export const parseColor = (input: string): ParseResult | null => {
   const text = input.trim();
   if (text === "") return null;
+  // 色名は16進数の判定より先に読む(16進数の文字だけの色名はないが、念のため)
+  const lower = text.toLowerCase();
+  if (lower === "transparent") return { ok: true, color: { r: 0, g: 0, b: 0, a: 0 } };
+  if (Object.hasOwn(NAMED_COLORS, lower)) return parseHex(NAMED_COLORS[lower]);
   if (text.startsWith("#") || /^[0-9a-f]+$/i.test(text)) return parseHex(text);
   const match = /^([a-z]+)\s*\(([^()]*)\)$/i.exec(text);
   if (match) {
@@ -175,6 +182,12 @@ export const parseColor = (input: string): ParseResult | null => {
     if (name === "rgb" || name === "rgba") return parseRgb(name, match[2]);
     if (name === "hsl" || name === "hsla") return parseHsl(name, match[2]);
     return { ok: false, error: `${match[1]}() には対応していません。${FORMAT_HINT}` };
+  }
+  if (/^[a-z]+$/i.test(text)) {
+    return {
+      ok: false,
+      error: `「${text}」という CSS の色名はありません。${FORMAT_HINT}`,
+    };
   }
   return { ok: false, error: `「${text}」はカラーコードとして読めません。${FORMAT_HINT}` };
 };
@@ -188,6 +201,17 @@ const roundTo = (value: number, digits: number) => {
 const byte = (value: number) => Math.min(255, Math.max(0, Math.round(value)));
 
 const formatAlpha = (a: number) => formatValue(roundTo(a, 3));
+
+// 色と一致する CSS の色名。不透明な色は148色から(同じ色に複数の名前があればアルファベット順で先の名前)、
+// 完全に透明な黒は transparent。一致しなければ null
+export const colorName = (color: Color): string | null => {
+  if (color.a === 0 && byte(color.r) === 0 && byte(color.g) === 0 && byte(color.b) === 0) {
+    return "transparent";
+  }
+  if (color.a < 1) return null;
+  const hex = formatHex(color).slice(1);
+  return Object.keys(NAMED_COLORS).find((name) => NAMED_COLORS[name] === hex) ?? null;
+};
 
 // #rrggbb(不透明でなければ #rrggbbaa)。小文字
 export const formatHex = ({ r, g, b, a }: Color): string => {

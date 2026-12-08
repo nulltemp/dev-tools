@@ -63,6 +63,11 @@ test.describe("JSON整形", () => {
 
     await input.fill('{"a":1}');
     await expect(errorAlert(page)).toHaveCount(0);
+
+    // 見えない文字はコードポイントと名前で示す(#109)
+    await input.fill('{"a":\u30001}');
+    await page.getByRole("button", { name: "整形" }).click();
+    await expect(errorAlert(page)).toContainText("予期しない文字U+3000(全角スペース)があります");
   });
 });
 
@@ -664,6 +669,16 @@ test.describe("カラーコード変換", () => {
     await expect(definition(page, "HSL")).toHaveText("hsl(210, 50%, 40%)");
     await expect(page.getByRole("button", { name: "HEXをコピー" })).toBeVisible();
     await expect(page.getByRole("img", { name: "色の見本: #336699" })).toBeVisible();
+    await expect(definition(page, "色名")).toHaveCount(0);
+
+    // CSS の色名を読み、一致する色名も表示する
+    await input.fill("RebeccaPurple");
+    await expect(definition(page, "HEX")).toHaveText("#663399");
+    await expect(definition(page, "色名")).toHaveText("rebeccapurple");
+    await input.fill("#808080");
+    await expect(definition(page, "色名")).toHaveText("gray");
+    await input.fill("reddish");
+    await expect(errorAlert(page)).toContainText("「reddish」という CSS の色名はありません");
 
     await input.fill("rgb(255 0 0 / 50%)");
     await expect(definition(page, "HEX")).toHaveText("#ff000080");
@@ -696,7 +711,11 @@ test.describe("カラーコード変換", () => {
     await background.fill("#ffff");
     await expect(definition(page, "コントラスト比")).toHaveText("4.47:1");
     await background.fill("white");
-    await expect(errorAlert(page)).toContainText("背景色: 「white」はカラーコードとして読めません");
+    await expect(definition(page, "コントラスト比")).toHaveText("4.47:1");
+    await background.fill("whitish");
+    await expect(errorAlert(page)).toContainText(
+      "背景色: 「whitish」という CSS の色名はありません"
+    );
     await expect(definition(page, "コントラスト比")).toHaveCount(0);
   });
 });

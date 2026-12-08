@@ -1,5 +1,6 @@
 import { findJsonError } from "../json-formatter/findJsonError";
 import { formatJson } from "../json-formatter/formatJson";
+import { quoteChar } from "../unicode/unicode";
 
 export type TimeClaim = "exp" | "nbf" | "iat";
 
@@ -25,8 +26,8 @@ export type SegmentDecodeResult = { ok: true; text: string } | { ok: false; reas
 
 const describeChar = (char: string): string => {
   if (char === "\n" || char === "\r") return "改行";
-  if (/\s/.test(char)) return "空白";
-  return `「${char}」`;
+  if (char === " " || char === "\t") return "空白";
+  return quoteChar(char);
 };
 
 // JWT(RFC 7515)の各部は Base64URL(パディングなし)の文字だけで書かれる。

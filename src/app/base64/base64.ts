@@ -1,3 +1,4 @@
+import { quoteChar } from "../unicode/unicode";
 // UTF-8 以外の日本語の文字コードで読んだ結果
 export type LegacyText = { encoding: LegacyEncoding; text: string };
 export type LegacyEncoding = "Shift_JIS" | "EUC-JP";
@@ -92,7 +93,7 @@ export const decodeBase64 = (input: string): DecodeBase64Result => {
     return {
       ok: false,
       error: invalid
-        ? `Base64で使えない文字「${invalid}」が含まれています`
+        ? `Base64で使えない文字${quoteChar(invalid)}が含まれています`
         : "「=」は末尾にだけ置けます",
     };
   }

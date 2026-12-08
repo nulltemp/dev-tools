@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  quoteChar,
   analyze,
   charInfo,
   formatCodePoint,
@@ -76,6 +77,21 @@ describe("specialChar", () => {
     for (const ch of ["A", "あ", "漢", "😀", "!"]) {
       expect(specialChar(ch.codePointAt(0)!)).toBeNull();
     }
+  });
+});
+
+describe("quoteChar", () => {
+  it("普通の文字は「」に入れる", () => {
+    expect(quoteChar("a")).toBe("「a」");
+    expect(quoteChar("😀")).toBe("「😀」");
+  });
+
+  it("見えない文字・空白はコードポイントと名前で示す", () => {
+    expect(quoteChar("\u3000")).toBe("U+3000(全角スペース)");
+    expect(quoteChar("\u00a0")).toBe("U+00A0(ノーブレークスペース)");
+    expect(quoteChar("\u200b")).toBe("U+200B(ゼロ幅スペース)");
+    expect(quoteChar("\ufeff")).toBe("U+FEFF(BOM)");
+    expect(quoteChar("\u2003")).toBe("U+2003(スペース類)");
   });
 });
 

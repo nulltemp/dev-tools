@@ -1,3 +1,4 @@
+import { quoteChar } from "../unicode/unicode";
 export const BASES = [2, 8, 10, 16] as const;
 export type Base = (typeof BASES)[number];
 
@@ -61,7 +62,7 @@ export const parseInteger = (input: string, base: Base): ParseResult | null => {
     if (Number.isNaN(digit) || digit >= base || char.length !== 1) {
       return {
         ok: false,
-        error: `${i + 1}文字目の「${char}」は${BASE_NAMES[base]}の数字として使えません`,
+        error: `${i + 1}文字目の${quoteChar(char)}は${BASE_NAMES[base]}の数字として使えません`,
       };
     }
     digits += char.toLowerCase();
