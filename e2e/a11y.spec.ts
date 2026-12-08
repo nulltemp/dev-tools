@@ -156,6 +156,14 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
     },
   },
   {
+    name: "命名規則の変換の結果",
+    path: "/case-convert",
+    fill: async (page) => {
+      await page.getByLabel("変換する名前").fill("userId\ncreated_at");
+      await expect(page.getByRole("heading", { name: "変換結果" })).toBeVisible();
+    },
+  },
+  {
     name: "UUID生成の結果",
     path: "/uuid",
     fill: async (page) => {

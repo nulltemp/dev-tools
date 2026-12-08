@@ -7,6 +7,8 @@ export interface ResultRow {
   value: string;
   // 省略時はコピーボタンを付ける
   copyable?: boolean;
+  // 値の改行を表示に残す(複数行の結果)
+  multiline?: boolean;
 }
 
 // 項目名と値を並べた結果(<dl>)。狭い画面では項目名を上の行に、値とコピーボタンを下の行に並べる
@@ -43,6 +45,7 @@ export default function ResultTable({ rows }: { rows: ResultRow[] }) {
               fontSize: "0.875rem",
               overflowWrap: "anywhere",
               minWidth: 0,
+              whiteSpace: row.multiline ? "pre-wrap" : undefined,
             }}
           >
             {row.value}
