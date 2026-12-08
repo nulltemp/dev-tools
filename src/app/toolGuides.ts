@@ -581,6 +581,41 @@ export const toolGuides: Record<string, ToolGuide> = {
       },
     ],
   },
+  "/case-convert": {
+    flow: { input: "変数名・カラム名", output: "各命名規則の名前" },
+    usage: [
+      {
+        title: "名前を入力する",
+        text: "userId や created_at のような名前を入力すると、その場で camelCase・PascalCase・snake_case・CONSTANT_CASE・kebab-case・Train-Case・dot.case・空白区切りに変換し、それぞれコピーできます。",
+      },
+      {
+        title: "複数行は1行ずつ変換する",
+        text: "カラム名やプロパティ名の一覧を1行に1つずつ貼り付ければ、まとめて変換できます。API の JSON(camelCase)と DB のカラム(snake_case)の対応を作るときなどに使えます。",
+      },
+      {
+        title: "単語の分け方",
+        text: "_・-・.・空白などの記号と、大文字の前で単語に分けます。XMLHttpRequest のような大文字の連続(略語)は、小文字が続く最後の大文字の前で分け(xml・http・request)、userID は user・id にします。",
+      },
+      {
+        title: "数字は前の単語に付く",
+        text: "数字は直前の単語の一部にします(version2Id → version2_id、utf8String → utf8_string)。日本語などの大文字・小文字のない文字も、単語の一部としてそのまま残します。",
+      },
+    ],
+    terms: [
+      {
+        term: "camelCase と PascalCase",
+        text: "単語を区切らずにつなぎ、2語目以降の先頭を大文字にするのが camelCase(userId)、1語目の先頭も大文字にするのが PascalCase(UserId、アッパーキャメルケース)です。JavaScript の変数・関数名やクラス名でよく使われます。",
+      },
+      {
+        term: "snake_case と CONSTANT_CASE",
+        text: "小文字の単語を _ でつなぐのが snake_case(user_id)で、Python や DB のカラム名でよく使われます。すべて大文字にしたものが CONSTANT_CASE(USER_ID、スクリーミングスネークケース)で、定数や環境変数の名前に使われます。",
+      },
+      {
+        term: "kebab-case と Train-Case",
+        text: "小文字の単語を - でつなぐ書き方(user-id)です。CSS のクラス名や URL のパス、HTML の属性名などで使われます。各単語の先頭を大文字にしたものは Train-Case(User-Id)と呼ばれ、HTTP ヘッダー名の書き方です。",
+      },
+    ],
+  },
   "/unicode": {
     flow: { input: "テキスト", output: "文字ごとの符号・正規化した文字列" },
     usage: [

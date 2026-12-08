@@ -6,7 +6,7 @@ export const PRIVACY_POLICY_URL = "https://nulltemp.com/privacy/";
 export const KOFI_URL = "https://ko-fi.com/nulltemp";
 export const GITHUB_URL = "https://github.com/nulltemp/dev-tools";
 export const SITE_DESCRIPTION =
-  "文字数カウント(バイト数・行数)、JSON整形、JWTデコーダー、Base64(画像・data URL)・URLエンコード、URL解析(クエリパラメーター)、HTMLエスケープ、UUID生成・解析、パスワード生成、ハッシュ生成(SHA-256)、Unixタイムスタンプ変換、テキスト差分、正規表現テスター、進数変換(2進数・16進数)、カラーコード変換(HEX・RGB・HSL・コントラスト比)、cron式の解説、和暦・西暦の変換(元号)、全角・半角変換、Unicode文字の解析・正規化(コードポイント・NFC/NFD)など、開発に便利なツール集";
+  "文字数カウント(バイト数・行数)、JSON整形、JWTデコーダー、Base64(画像・data URL)・URLエンコード、URL解析(クエリパラメーター)、HTMLエスケープ、UUID生成・解析、パスワード生成、ハッシュ生成(SHA-256)、Unixタイムスタンプ変換、テキスト差分、正規表現テスター、進数変換(2進数・16進数)、カラーコード変換(HEX・RGB・HSL・コントラスト比)、cron式の解説、和暦・西暦の変換(元号)、全角・半角変換、命名規則の変換(キャメルケース・スネークケース)、Unicode文字の解析・正規化(コードポイント・NFC/NFD)など、開発に便利なツール集";
 
 // 静的ホスティングで Content-Type が正しく付くよう拡張子付きの静的画像を使う
 export const OG_IMAGE = {
@@ -126,6 +126,12 @@ export const tools: Tool[] = [
     name: "全角・半角変換",
     description:
       "英数字・記号・スペース・カタカナを、種類を選んで全角から半角、半角から全角に変換します",
+  },
+  {
+    href: "/case-convert",
+    name: "命名規則の変換",
+    description:
+      "変数名などをcamelCase・PascalCase・snake_case・CONSTANT_CASE・kebab-caseなどの命名規則にまとめて変換します",
   },
   {
     href: "/unicode",

@@ -817,6 +817,30 @@ test.describe("全角・半角変換", () => {
   });
 });
 
+test.describe("命名規則の変換", () => {
+  test("名前を各命名規則に変換し、複数行は1行ずつ変換する", async ({ page }) => {
+    await page.goto("/case-convert");
+    const input = page.getByLabel("変換する名前");
+    await input.fill("XMLHttpRequest");
+    await expect(definition(page, "camelCase")).toHaveText("xmlHttpRequest");
+    await expect(definition(page, "PascalCase")).toHaveText("XmlHttpRequest");
+    await expect(definition(page, "snake_case")).toHaveText("xml_http_request");
+    await expect(definition(page, "CONSTANT_CASE")).toHaveText("XML_HTTP_REQUEST");
+    await expect(definition(page, "kebab-case")).toHaveText("xml-http-request");
+    await expect(definition(page, "Train-Case")).toHaveText("Xml-Http-Request");
+    await expect(definition(page, "dot.case")).toHaveText("xml.http.request");
+    await expect(definition(page, "空白区切り")).toHaveText("xml http request");
+
+    await input.fill("userID\nversion2_id");
+    await expect(definition(page, "snake_case")).toHaveText("user_id\nversion2_id");
+    await expect(definition(page, "camelCase")).toHaveText("userId\nversion2Id");
+    await expect(page.getByRole("button", { name: "camelCaseをコピー" })).toBeVisible();
+
+    await input.fill("");
+    await expect(definition(page, "camelCase")).toHaveCount(0);
+  });
+});
+
 test.describe("Unicode文字の解析・正規化", () => {
   test("文字を1つずつ表にし、見えない文字を知らせ、正規化の結果を出す", async ({ page }) => {
     await page.goto("/unicode");
