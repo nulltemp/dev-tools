@@ -131,6 +131,17 @@ export const specialChar = (cp: number): SpecialChar | null => {
   return null;
 };
 
+// エラーの文言に入れる1文字。見えない文字・空白・結合文字など specialChar が名前を持つ文字は
+// 「」に入れても何の文字か分からないので「U+3000(全角スペース)」のようにコードポイントと名前で、
+// それ以外は「a」のように示す。名前の後ろの補足(「BOM(ゼロ幅…)」の括弧の中)は省く
+export const quoteChar = (char: string): string => {
+  const cp = char.codePointAt(0);
+  if (cp === undefined) return "「」";
+  const special = specialChar(cp);
+  if (!special) return `「${char}」`;
+  return `${formatCodePoint(cp)}(${special.name.replace(/\(.*\)$/, "")})`;
+};
+
 export const charInfo = (char: string): CharInfo => {
   const codePoint = char.codePointAt(0) ?? 0;
   const bytes = utf8Bytes(codePoint);

@@ -1,3 +1,4 @@
+import { quoteChar } from "../unicode/unicode";
 export type UuidVersion = "v4" | "v7";
 
 export interface UuidFormat {
@@ -157,7 +158,7 @@ export const parseUuid = (input: string): ParseUuidResult => {
   if (invalid) {
     return {
       ok: false,
-      error: `${offset + invalid.index + 1}文字目の「${invalid[0]}」は16進数(0〜9、a〜f)ではありません`,
+      error: `${offset + invalid.index + 1}文字目の${quoteChar(invalid[0])}は16進数(0〜9、a〜f)ではありません`,
     };
   }
   const hex = text.replace(/-/g, "").toLowerCase();

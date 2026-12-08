@@ -63,6 +63,11 @@ test.describe("JSON整形", () => {
 
     await input.fill('{"a":1}');
     await expect(errorAlert(page)).toHaveCount(0);
+
+    // 見えない文字はコードポイントと名前で示す(#109)
+    await input.fill('{"a":\u30001}');
+    await page.getByRole("button", { name: "整形" }).click();
+    await expect(errorAlert(page)).toContainText("予期しない文字U+3000(全角スペース)があります");
   });
 });
 

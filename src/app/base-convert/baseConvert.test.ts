@@ -74,6 +74,10 @@ describe("parseInteger", () => {
     expect(error("78", 8)).toBe("2文字目の「8」は8進数の数字として使えません");
     expect(error("12a", 10)).toBe("3文字目の「a」は10進数の数字として使えません");
     expect(error("0xfg", 16)).toBe("4文字目の「g」は16進数の数字として使えません");
+    // 見えない文字はコードポイントと名前で示す
+    expect(error("12\u200b3", 10)).toBe(
+      "3文字目のU+200B(ゼロ幅スペース)は10進数の数字として使えません"
+    );
     expect(error("1.5", 10)).toContain("2文字目の「.」");
     expect(error("--1", 10)).toContain("2文字目の「-」");
     // 絵文字(サロゲートペア)も1文字と数える
