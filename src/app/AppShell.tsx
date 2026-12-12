@@ -14,7 +14,7 @@ import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import MenuIcon from "@mui/icons-material/Menu";
 import ExternalLink from "./ExternalLink";
-import { GITHUB_URL, KOFI_URL, PRIVACY_POLICY_URL, SITE_NAME, tools } from "./tools";
+import { GITHUB_URL, KOFI_URL, PRIVACY_POLICY_PATH, SITE_NAME, tools } from "./tools";
 
 const DRAWER_WIDTH = 240;
 
@@ -99,7 +99,7 @@ function DrawerContent({ onNavigate }: { onNavigate?: () => void }) {
       >
         <ExternalLink href={KOFI_URL}>Ko-fiで支援する</ExternalLink>
         <ExternalLink href={GITHUB_URL}>GitHub（ソースコード）</ExternalLink>
-        <a href={PRIVACY_POLICY_URL}>プライバシーポリシー</a>
+        <a href={PRIVACY_POLICY_PATH}>プライバシーポリシー</a>
       </Box>
     </Box>
   );
