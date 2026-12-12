@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 
 export const SITE_URL = "https://dev-tools.nulltemp.com";
 export const SITE_NAME = "デベロッパーツール";
-export const PRIVACY_POLICY_URL = "https://nulltemp.com/privacy/";
+// このサイトのプライバシーポリシー(src/app/privacy/page.tsx)
+export const PRIVACY_POLICY_PATH = "/privacy";
+// お問い合わせフォーム(nulltemp.com と共通の Google フォーム)
+export const CONTACT_FORM_URL =
+  "https://docs.google.com/forms/d/e/1FAIpQLSdDA-fXdX0pxWWJZY6KDD15joN2WCk6xoF1G3VnKciYL3uVKA/viewform";
 export const KOFI_URL = "https://ko-fi.com/nulltemp";
 export const GITHUB_URL = "https://github.com/nulltemp/dev-tools";
 export const SITE_DESCRIPTION =

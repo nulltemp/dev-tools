@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { tools } from "../src/app/tools";
+import { PRIVACY_POLICY_PATH, tools } from "../src/app/tools";
 import { definition, errorAlert, expect, resultBlock, test } from "./fixtures";
 
 // axe-core でページ全体のアクセシビリティの問題(名前のないボタン、コントラスト不足、見出しの順序など)を
@@ -214,7 +214,7 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
 test.describe("アクセシビリティ(axe)", () => {
   // テーマは OS の配色設定に従う(colorSchemeSelector: "media")ので、ライト・ダークの両方で調べる
   for (const colorScheme of ["light", "dark"] as const) {
-    for (const path of ["/", ...tools.map((tool) => tool.href), "/404.html"]) {
+    for (const path of ["/", ...tools.map((tool) => tool.href), PRIVACY_POLICY_PATH, "/404.html"]) {
       test(`${path}(${colorScheme})に axe の違反がない`, async ({ page }) => {
         await page.emulateMedia({ colorScheme });
         await page.goto(path);
