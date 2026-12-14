@@ -657,6 +657,37 @@ test.describe("進数変換", () => {
     await expect(errorAlert(page)).toContainText("4文字目の「g」");
     await expect(page.getByRole("button", { name: "10進数をコピー" })).toHaveCount(0);
   });
+
+  test("ビット幅を選ぶと2の補数で表し、符号付き・符号なしの両方で読む", async ({ page }) => {
+    await page.goto("/base-convert");
+    const input = page.getByLabel("変換する数値");
+    const bitWidth = page.getByRole("group", { name: "ビット幅(2の補数)" });
+    await bitWidth.getByRole("button", { name: "32ビット" }).click();
+    await input.fill("-1");
+    await expect(definition(page, "16進数")).toHaveText("ffffffff");
+    await expect(definition(page, "2進数")).toHaveText("1".repeat(32));
+    await expect(definition(page, "10進数(符号なし)")).toHaveText("4294967295");
+    await expect(page.getByRole("button", { name: "10進数(符号付き)をコピー" })).toBeVisible();
+
+    await page.getByRole("button", { name: "16進数", exact: true }).click();
+    await input.fill("0xFFFFFFFE");
+    await expect(definition(page, "10進数(符号付き)")).toHaveText("-2");
+    await expect(definition(page, "10進数(符号なし)")).toHaveText("4294967294");
+
+    await bitWidth.getByRole("button", { name: "8ビット", exact: true }).click();
+    await input.fill("80");
+    await expect(definition(page, "10進数(符号付き)")).toHaveText("-128");
+    await page.getByLabel("2進数を4桁ごとに区切る").check();
+    await expect(definition(page, "2進数")).toHaveText("1000 0000");
+
+    await input.fill("100");
+    await expect(errorAlert(page)).toContainText("256 は8ビットに収まりません");
+
+    // なしに戻すと「-」付きの表示に戻る
+    await bitWidth.getByRole("button", { name: "なし" }).click();
+    await input.fill("-ff");
+    await expect(definition(page, "10進数")).toHaveText("-255");
+  });
 });
 
 test.describe("カラーコード変換", () => {
