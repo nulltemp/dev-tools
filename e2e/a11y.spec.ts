@@ -108,6 +108,16 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
     },
   },
   {
+    // ビット幅の選択と、符号付き・符号なしの10進数を含む結果
+    name: "進数変換の2の補数",
+    path: "/base-convert",
+    fill: async (page) => {
+      await page.getByRole("button", { name: "32ビット" }).click();
+      await page.getByLabel("変換する数値").fill("-2");
+      await expect(definition(page, "16進数")).toHaveText("fffffffe");
+    },
+  },
+  {
     name: "JWTデコーダーの結果",
     path: "/jwt-decoder",
     fill: async (page) => {

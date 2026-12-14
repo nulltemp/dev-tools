@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { formatInteger, groupDigits, parseInteger } from "./baseConvert";
+import {
+  bitRange,
+  formatBitPattern,
+  formatInteger,
+  fromTwosComplement,
+  groupDigits,
+  parseInteger,
+  readWithBitWidth,
+  toTwosComplement,
+} from "./baseConvert";
 
 const value = (input: string, base: 2 | 8 | 10 | 16) => {
   const result = parseInteger(input, base);
@@ -112,5 +121,107 @@ describe("groupDigits", () => {
   it("右から区切る", () => {
     expect(groupDigits("1234567", 3)).toBe("1 234 567");
     expect(groupDigits("1234")).toBe("1234");
+  });
+});
+
+describe("bitRange", () => {
+  it("符号付き・符号なしの範囲", () => {
+    expect(bitRange(8)).toEqual({ signedMin: -128n, signedMax: 127n, unsignedMax: 255n });
+    expect(bitRange(64)).toEqual({
+      signedMin: -(2n ** 63n),
+      signedMax: 2n ** 63n - 1n,
+      unsignedMax: 2n ** 64n - 1n,
+    });
+  });
+});
+
+describe("toTwosComplement", () => {
+  it("負の数を2の補数のビット列にする", () => {
+    expect(toTwosComplement(-1n, 32)).toBe(0xffffffffn);
+    expect(toTwosComplement(-128n, 8)).toBe(0x80n);
+    expect(toTwosComplement(-2n, 32)).toBe(0xfffffffen);
+    expect(toTwosComplement(-1n, 128)).toBe(2n ** 128n - 1n);
+  });
+
+  it("0 以上の値はそのまま", () => {
+    expect(toTwosComplement(0n, 8)).toBe(0n);
+    expect(toTwosComplement(127n, 8)).toBe(127n);
+    expect(toTwosComplement(255n, 8)).toBe(255n);
+  });
+
+  it("境界値: -2^(n-1) と 2^n-1 は収まり、その外は null", () => {
+    for (const bits of [8, 16, 32, 64, 128]) {
+      const { signedMin, unsignedMax } = bitRange(bits);
+      expect(toTwosComplement(signedMin, bits)).toBe(1n << BigInt(bits - 1));
+      expect(toTwosComplement(unsignedMax, bits)).toBe(unsignedMax);
+      expect(toTwosComplement(signedMin - 1n, bits)).toBeNull();
+      expect(toTwosComplement(unsignedMax + 1n, bits)).toBeNull();
+    }
+  });
+});
+
+describe("fromTwosComplement", () => {
+  it("最上位ビットが1なら負の数として読む", () => {
+    expect(fromTwosComplement(0xfffffffen, 32)).toBe(-2n);
+    expect(fromTwosComplement(0x8000n, 16)).toBe(-32768n);
+    expect(fromTwosComplement(0x80n, 8)).toBe(-128n);
+    expect(fromTwosComplement(0xffn, 8)).toBe(-1n);
+  });
+
+  it("最上位ビットが0ならそのまま", () => {
+    expect(fromTwosComplement(0x7fn, 8)).toBe(127n);
+    expect(fromTwosComplement(0x7fffn, 16)).toBe(32767n);
+    expect(fromTwosComplement(0n, 64)).toBe(0n);
+  });
+
+  it("ビット列の範囲外は null", () => {
+    expect(fromTwosComplement(-1n, 8)).toBeNull();
+    expect(fromTwosComplement(256n, 8)).toBeNull();
+  });
+
+  it("toTwosComplement と往復する", () => {
+    for (const v of [-128n, -1n, 0n, 1n, 127n]) {
+      expect(fromTwosComplement(toTwosComplement(v, 8)!, 8)).toBe(v);
+    }
+  });
+});
+
+describe("readWithBitWidth", () => {
+  it("符号付き・符号なしの両方で読む", () => {
+    expect(readWithBitWidth(0xfffffffen, 32)).toEqual({
+      ok: true,
+      unsigned: 4294967294n,
+      signed: -2n,
+    });
+    expect(readWithBitWidth(-1n, 8)).toEqual({ ok: true, unsigned: 255n, signed: -1n });
+    expect(readWithBitWidth(100n, 8)).toEqual({ ok: true, unsigned: 100n, signed: 100n });
+  });
+
+  it("収まらない値は範囲を添えたエラー", () => {
+    expect(readWithBitWidth(-129n, 8)).toEqual({
+      ok: false,
+      error: "-129 は8ビットに収まりません(符号付きは -128〜127、符号なしは 0〜255)",
+    });
+    const result = readWithBitWidth(2n ** 16n, 16);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain("65536 は16ビットに収まりません");
+  });
+});
+
+describe("formatBitPattern", () => {
+  it("2進数はビット幅、16進数は n/4 桁までゼロ埋めする", () => {
+    expect(formatBitPattern(0x80n, 2, 8)).toBe("10000000");
+    expect(formatBitPattern(5n, 2, 16)).toBe("0000000000000101");
+    expect(formatBitPattern(5n, 16, 32)).toBe("00000005");
+    expect(formatBitPattern(0xffffffffn, 16, 32, { uppercaseHex: true })).toBe("FFFFFFFF");
+  });
+
+  it("8進数・10進数は埋めない", () => {
+    expect(formatBitPattern(255n, 8, 32)).toBe("377");
+    expect(formatBitPattern(255n, 10, 32)).toBe("255");
+  });
+
+  it("2進数を4桁ごとに区切る", () => {
+    expect(formatBitPattern(0x8000n, 2, 16, { groupBinary: true })).toBe("1000 0000 0000 0000");
   });
 });
