@@ -29,9 +29,23 @@ const decodePercent = (text: string): string => {
 
 const SCHEME_PATTERN = /^[a-z][a-z0-9+.-]*:/i;
 
+// スキームを付け忘れた「ホスト名:ポート」(localhost:3000、example.com:8080/api など)。
+// URL はこれを「localhost」「example.com」というスキームの URL として受け付けてしまうので先に拒む。
+// tel:0312345678 のような正しい URL まで拒まないよう、コロンの前が localhost か、ドットを含む
+// (ドメイン名や IPv4 アドレスらしい)ときだけにする。ドットを含むスキーム名に数字だけが続く URL は
+// 実際にはまず無いので、ホスト名とみなす
+const HOST_PORT_PATTERN = /^(localhost|[^\s:/?#]*\.[^\s:/?#]*):(\d+)(?:[/?#]|$)/i;
+
 // 絶対 URL を、ブラウザ標準の URL で各部分に分ける
 export const parseUrl = (input: string): ParseUrlResult => {
   const text = input.trim();
+  const hostPort = HOST_PORT_PATTERN.exec(text);
+  if (hostPort) {
+    return {
+      ok: false,
+      error: `スキームがありません。https://${hostPort[1]}:${hostPort[2]} のようにスキームを付けてください`,
+    };
+  }
   if (!SCHEME_PATTERN.test(text)) {
     return {
       ok: false,

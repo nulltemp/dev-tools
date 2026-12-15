@@ -82,4 +82,29 @@ describe("parseUrl", () => {
     expect(parseUrl("https://exa mple.com/")).toMatchObject({ ok: false });
     expect(parseUrl("http://example.com:99999/")).toMatchObject({ ok: false });
   });
+
+  it("スキームを付け忘れたホスト名とポートは、スキームを付けるよう案内する", () => {
+    expect(parseUrl("localhost:3000")).toEqual({
+      ok: false,
+      error: "スキームがありません。https://localhost:3000 のようにスキームを付けてください",
+    });
+    expect(parseUrl("example.com:8080/api?x=1")).toEqual({
+      ok: false,
+      error: "スキームがありません。https://example.com:8080 のようにスキームを付けてください",
+    });
+    expect(parseUrl("LOCALHOST:8080#top")).toMatchObject({ ok: false });
+    expect(parseUrl("127.0.0.1:3000")).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("https://127.0.0.1:3000"),
+    });
+  });
+
+  it("数字が続く URL でも、ホスト名とポートの形でなければスキームとして分ける", () => {
+    expect(partsOf("tel:0312345678")).toEqual({ スキーム: "tel", パス: "0312345678" });
+    expect(partsOf("tel:+81312345678").スキーム).toBe("tel");
+    expect(partsOf("urn:isbn:9784000000000").スキーム).toBe("urn");
+    expect(partsOf("mailto:x@example.com").スキーム).toBe("mailto");
+    expect(partsOf("data:text/plain,1").スキーム).toBe("data");
+    expect(partsOf("http://localhost:3000/").ポート).toBe("3000");
+  });
 });
