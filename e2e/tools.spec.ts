@@ -297,6 +297,10 @@ test.describe("URL解析", () => {
     await input.fill("example.com/?a=1");
     await expect(errorAlert(page)).toContainText("スキーム");
     await expect(definition(page, "スキーム")).toHaveCount(0);
+
+    await input.fill("localhost:3000");
+    await expect(errorAlert(page)).toContainText("https://localhost:3000 のようにスキームを付けて");
+    await expect(definition(page, "スキーム")).toHaveCount(0);
   });
 });
 
