@@ -23,6 +23,19 @@ describe("splitWords", () => {
     expect(splitWords("ID")).toEqual(["id"]);
   });
 
+  it("略語の複数形(大文字の連続の後ろの s 1文字)は略語と一緒に1語にする", () => {
+    expect(splitWords("userIDs")).toEqual(["user", "ids"]);
+    expect(splitWords("APIs")).toEqual(["apis"]);
+    expect(splitWords("PDFs")).toEqual(["pdfs"]);
+    expect(splitWords("getURLsForIDs")).toEqual(["get", "urls", "for", "ids"]);
+    expect(splitWords("IDs_list")).toEqual(["ids", "list"]);
+    expect(splitWords("APIs2")).toEqual(["apis2"]);
+    // s の後ろに小文字が続けば、これまでどおり略語の終わりで分ける
+    expect(splitWords("XMLHttpRequest")).toEqual(["xml", "http", "request"]);
+    expect(splitWords("HTTPServer")).toEqual(["http", "server"]);
+    expect(splitWords("JSONSchema")).toEqual(["json", "schema"]);
+  });
+
   it("数字は直前の単語にくっつける", () => {
     expect(splitWords("version2Id")).toEqual(["version2", "id"]);
     expect(splitWords("utf8String")).toEqual(["utf8", "string"]);

@@ -6,6 +6,8 @@
 // - 大文字の前で分ける(userId → user, Id)。直前が数字や日本語でも分ける(ユーザーId → ユーザー, Id)
 // - 大文字の連続(略語)は、最後の大文字の後ろが小文字ならその大文字の前で分ける
 //   (XMLHttpRequest → XML, Http, Request)。後ろが小文字でなければ続けて1語(userID → user, ID)
+// - ただし後ろの小文字が s 1文字だけ(その後が大文字・区切り・数字・末尾)なら略語の複数形とみて
+//   分けない(userIDs → user, IDs、APIs → APIs、getURLsForIDs → get, URLs, For, IDs)(#121)
 // - 数字は直前の単語にくっつける(version2Id → version2, Id、utf8String → utf8, String、
 //   HTML5Parser → HTML5, Parser)。英字と数字の境目では分けない
 // - 日本語など大文字・小文字のない文字は単語の一部としてそのまま残す(userユーザー は1語)
@@ -39,8 +41,10 @@ export const CASE_LABELS: Record<CaseStyle, string> = {
 const CHUNK = /[\p{L}\p{M}\p{N}]+/gu;
 // 大文字の前で分ける位置:
 //   大文字でない文字(小文字・数字・日本語など)の直後の大文字
-//   大文字の直後で、後ろに小文字が続く大文字(略語の終わり)
-const BOUNDARY = /(?<=[\p{L}\p{M}\p{N}])(?<!\p{Lu})(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})/u;
+//   大文字の直後で、後ろに小文字が続く大文字(略語の終わり)。ただし続く小文字が s 1文字だけなら
+//   略語の複数形(IDs・APIs)なので分けない
+const BOUNDARY =
+  /(?<=[\p{L}\p{M}\p{N}])(?<!\p{Lu})(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})(?!\p{Lu}s(?!\p{Ll}))/u;
 
 /** 1つの名前を小文字の単語に分ける */
 export const splitWords = (name: string): string[] =>

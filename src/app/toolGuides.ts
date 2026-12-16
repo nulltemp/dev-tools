@@ -602,7 +602,7 @@ export const toolGuides: Record<string, ToolGuide> = {
       },
       {
         title: "単語の分け方",
-        text: "_・-・.・空白などの記号と、大文字の前で単語に分けます。XMLHttpRequest のような大文字の連続(略語)は、小文字が続く最後の大文字の前で分け(xml・http・request)、userID は user・id にします。",
+        text: "_・-・.・空白などの記号と、大文字の前で単語に分けます。XMLHttpRequest のような大文字の連続(略語)は、小文字が続く最後の大文字の前で分け(xml・http・request)、userID は user・id にします。userIDs・APIs のような略語の複数形の s は略語と一緒にします(user・ids、apis)。",
       },
       {
         title: "数字は前の単語に付く",
