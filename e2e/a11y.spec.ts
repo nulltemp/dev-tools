@@ -113,7 +113,7 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
     path: "/base-convert",
     fill: async (page) => {
       await page.getByRole("button", { name: "32ビット" }).click();
-      await page.getByLabel("変換する数値").fill("-2");
+      await page.getByLabel("10進数の値").fill("-2");
       await expect(definition(page, "16進数")).toHaveText("fffffffe");
     },
   },

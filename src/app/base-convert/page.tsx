@@ -74,6 +74,8 @@ export default function BaseConvertPage() {
   const [groupBinary, setGroupBinary] = useState(false);
   const [uppercaseHex, setUppercaseHex] = useState(false);
   const [bits, setBits] = useState<BitWidthChoice>("none");
+  // 見えるラベルと読み上げる名前をそろえ、選んだ進数も伝える (WCAG 2.5.3, #123)
+  const inputLabel = `${BASE_NAMES[base]}の値`;
 
   // 入力と進数から毎回計算するので、入力を変えると前の結果やエラーは残らない
   const parsed = parseInteger(input, base);
@@ -107,13 +109,13 @@ export default function BaseConvertPage() {
             </ToggleButtonGroup>
             <TextField
               fullWidth
-              label={`${BASE_NAMES[base]}の値`}
+              label={inputLabel}
               placeholder={PLACEHOLDERS[base]}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               autoComplete="off"
               slotProps={{
-                htmlInput: { "aria-label": "変換する数値", spellCheck: false },
+                htmlInput: { "aria-label": inputLabel, spellCheck: false },
               }}
               helperText="接頭辞(0x・0b・0o)は選んだ進数と同じものだけ使えます。「_」と空白は桁区切りとして無視します"
               sx={monoInput}
