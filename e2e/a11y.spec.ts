@@ -149,7 +149,7 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
     name: "cron式の解説の結果",
     path: "/cron",
     fill: async (page) => {
-      await page.getByLabel("cron式", { exact: true }).fill("*/15 9-18 * * 1-5");
+      await page.getByLabel("cron式(分 時 日 月 曜日)").fill("*/15 9-18 * * 1-5");
       await expect(
         page.getByRole("list", { name: "次の実行日時" }).getByRole("listitem")
       ).toHaveCount(10);
