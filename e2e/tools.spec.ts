@@ -764,7 +764,8 @@ test.describe("cron式の解説", () => {
     // 2026-12-01 09:00 (日本時間、火曜日)
     await page.clock.setFixedTime(new Date("2026-12-01T00:00:00Z"));
     await page.goto("/cron");
-    const input = page.getByLabel("cron式", { exact: true });
+    // 入力欄の名前は見えるラベルと同じで、フィールドの順も読み上げる (#130)
+    const input = page.getByRole("textbox", { name: "cron式(分 時 日 月 曜日)", exact: true });
     await input.fill("*/15 9-18 * * 1-5");
     await expect(page.getByText("毎週月〜金曜日、9時〜18時台の15分ごと")).toBeVisible();
     const runs = page.getByRole("list", { name: "次の実行日時" }).getByRole("listitem");
