@@ -39,7 +39,8 @@ export const decodeUrl = (text: string, { form = false }: Options = {}): UrlConv
   if (malformed !== -1) {
     return {
       ok: false,
-      error: `${malformed + 1}文字目の「%」の後に2桁の16進数がありません`,
+      // 位置は UTF-16 単位でなく文字(コードポイント)で数える
+      error: `${[...source.slice(0, malformed)].length + 1}文字目の「%」の後に2桁の16進数がありません`,
     };
   }
 

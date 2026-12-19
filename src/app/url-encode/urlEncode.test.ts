@@ -72,6 +72,17 @@ describe("decodeUrl", () => {
     expect(decodeUrl("100%")).toMatchObject({ ok: false });
   });
 
+  it("% の位置は絵文字など BMP の外の文字も 1 文字として数える", () => {
+    expect(decodeUrl("%F0%9F%98%80😀%2")).toEqual({
+      ok: false,
+      error: "14文字目の「%」の後に2桁の16進数がありません",
+    });
+    expect(decodeUrl("𠮷+%", { form: true })).toEqual({
+      ok: false,
+      error: "3文字目の「%」の後に2桁の16進数がありません",
+    });
+  });
+
   it("UTF-8 として正しくないバイト列はエラーにする", () => {
     expect(decodeUrl("%E6%9D")).toEqual({
       ok: false,

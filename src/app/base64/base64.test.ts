@@ -73,6 +73,22 @@ describe("decodeBase64", () => {
     });
   });
 
+  it("絵文字など BMP の外の文字はサロゲートの片割れでなく 1 文字として示す", () => {
+    expect(decodeBase64("SGVsbG8😀")).toMatchObject({
+      ok: false,
+      error: "Base64で使えない文字「😀」が含まれています",
+    });
+    expect(decodeBase64("𠮷SGVsbG8")).toMatchObject({
+      ok: false,
+      error: "Base64で使えない文字「𠮷」が含まれています",
+    });
+    // 対になっていないサロゲートは、そのまま単独のサロゲートとして示す
+    expect(decodeBase64("SGVsbG8\ud83d")).toMatchObject({
+      ok: false,
+      error: "Base64で使えない文字U+D83D(単独のサロゲート)が含まれています",
+    });
+  });
+
   it("途中の = はエラーにする", () => {
     expect(decodeBase64("aG=Vs")).toMatchObject({ ok: false, error: "「=」は末尾にだけ置けます" });
   });
