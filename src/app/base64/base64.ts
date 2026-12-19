@@ -89,7 +89,8 @@ export const decodeBase64 = (input: string): DecodeBase64Result => {
   normalized = normalized.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
 
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(normalized)) {
-    const invalid = normalized.match(/[^A-Za-z0-9+/=]/)?.[0];
+    // u フラグで探し、絵文字など BMP の外の文字をサロゲートの片割れでなく 1 文字として示す
+    const invalid = normalized.match(/[^A-Za-z0-9+/=]/u)?.[0];
     return {
       ok: false,
       error: invalid

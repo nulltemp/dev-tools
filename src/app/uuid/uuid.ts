@@ -154,11 +154,14 @@ export const parseUuid = (input: string): ParseUuidResult => {
     text = text.slice(1, -1);
     offset += 1;
   }
-  const invalid = /[^0-9a-f-]/i.exec(text);
+  // u フラグで探し、絵文字など BMP の外の文字をサロゲートの片割れでなく 1 文字として示す
+  const invalid = /[^0-9a-f-]/iu.exec(text);
   if (invalid) {
+    // 位置は UTF-16 単位でなく文字(コードポイント)で数える
+    const position = [...input.slice(0, offset + invalid.index)].length + 1;
     return {
       ok: false,
-      error: `${offset + invalid.index + 1}文字目の${quoteChar(invalid[0])}は16進数(0〜9、a〜f)ではありません`,
+      error: `${position}文字目の${quoteChar(invalid[0])}は16進数(0〜9、a〜f)ではありません`,
     };
   }
   const hex = text.replace(/-/g, "").toLowerCase();
