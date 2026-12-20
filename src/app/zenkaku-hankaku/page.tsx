@@ -102,7 +102,9 @@ export default function ZenkakuHankakuPage() {
               ? "半角にするテキストを入力してください(例: ＡＢＣ１２３　ｶﾞ ガギグ)"
               : "全角にするテキストを入力してください(例: ABC123 ｶﾞｷﾞｸﾞ)"
           }
-          slotProps={{ htmlInput: { "aria-label": `${DIRECTION_LABELS[direction]}に変換するテキスト` } }}
+          slotProps={{
+            htmlInput: { "aria-label": `${DIRECTION_LABELS[direction]}に変換するテキスト` },
+          }}
           sx={monoInput}
         />
         {targets.length === 0 && (

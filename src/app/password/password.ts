@@ -28,8 +28,7 @@ export interface PasswordOptions {
 // テストで差し替えられるよう、乱数は引数で受け取る(0〜2^32-1 の一様な整数を返す)
 export type RandomUint32 = () => number;
 
-export const cryptoRandomUint32: RandomUint32 = () =>
-  crypto.getRandomValues(new Uint32Array(1))[0];
+export const cryptoRandomUint32: RandomUint32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
 const UINT32_RANGE = 2 ** 32;
 
@@ -97,7 +96,7 @@ export const entropyBits = (options: PasswordOptions): number => {
   if (!options.requireEach || options.length < sets.length) {
     return options.length * Math.log2(total);
   }
-  let count = BigInt(0);
+  let count = 0n;
   for (let mask = 0; mask < 1 << sets.length; mask++) {
     let excluded = 0;
     let size = 0;

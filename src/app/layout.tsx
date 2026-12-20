@@ -7,12 +7,7 @@ import Analytics from "./Analytics";
 import AppShell from "./AppShell";
 import { CONTENT_SECURITY_POLICY } from "./csp";
 import theme from "./theme";
-import {
-  OG_IMAGE,
-  SITE_DESCRIPTION,
-  SITE_NAME,
-  SITE_URL,
-} from "./tools";
+import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./tools";
 import "./globals.css";
 
 const roboto = Roboto({

@@ -1,8 +1,6 @@
 import { findJsonError } from "./findJsonError";
 
-export type FormatJsonResult =
-  | { ok: true; formatted: string }
-  | { ok: false; error: string };
+export type FormatJsonResult = { ok: true; formatted: string } | { ok: false; error: string };
 
 // 整形に使えるインデント
 export const INDENTS = {

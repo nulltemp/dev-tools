@@ -2,12 +2,9 @@ export type ResolvedTimestampUnit = "seconds" | "milliseconds" | "microseconds" 
 export type TimestampUnit = "auto" | ResolvedTimestampUnit;
 
 export type ParseTimestampResult =
-  | { ok: true; date: Date; unit: ResolvedTimestampUnit }
-  | { ok: false; error: string };
+  { ok: true; date: Date; unit: ResolvedTimestampUnit } | { ok: false; error: string };
 
-export type ParseDateTimeResult =
-  | { ok: true; date: Date }
-  | { ok: false; error: string };
+export type ParseDateTimeResult = { ok: true; date: Date } | { ok: false; error: string };
 
 export const TIMESTAMP_UNIT_LABELS: Record<ResolvedTimestampUnit, string> = {
   seconds: "秒",
@@ -17,11 +14,7 @@ export const TIMESTAMP_UNIT_LABELS: Record<ResolvedTimestampUnit, string> = {
 };
 
 // Date で表せる範囲(1970-01-01 から前後1億日)
-// tsconfig の target が ES2017 で BigInt リテラル(0n など)を書けないため、BigInt() で作る
-const ZERO = BigInt(0);
-const ONE = BigInt(1);
-const TEN = BigInt(10);
-const MAX_MS = BigInt(8.64e15);
+const MAX_MS = 8_640_000_000_000_000n;
 
 // 1単位をミリ秒に直すときの 10 の指数(秒なら ×10³、ナノ秒なら ×10⁻⁶)
 const MS_EXPONENT: Record<ResolvedTimestampUnit, number> = {
@@ -46,7 +39,7 @@ const resolveAutoUnit = (value: number): ResolvedTimestampUnit =>
 // 負の数でも過去方向へ丸める整数の割り算
 const floorDiv = (a: bigint, b: bigint): bigint => {
   const q = a / b;
-  return a % b !== ZERO && a < ZERO !== b < ZERO ? q - ONE : q;
+  return a % b !== 0n && a < 0n !== b < 0n ? q - 1n : q;
 };
 
 export const parseTimestamp = (
@@ -65,9 +58,9 @@ export const parseTimestamp = (
   // (value = digits / 10^fracPart.length)
   const exponent = MS_EXPONENT[resolved];
   const digits = BigInt(sign + intPart + fracPart);
-  const numerator = digits * TEN ** BigInt(Math.max(exponent, 0));
-  const denominator = TEN ** BigInt(fracPart.length + Math.max(-exponent, 0));
-  const absNumerator = numerator < ZERO ? -numerator : numerator;
+  const numerator = digits * 10n ** BigInt(Math.max(exponent, 0));
+  const denominator = 10n ** BigInt(fracPart.length + Math.max(-exponent, 0));
+  const absNumerator = numerator < 0n ? -numerator : numerator;
   if (absNumerator > MAX_MS * denominator) {
     return { ok: false, error: "日時として表せる範囲を超えています" };
   }
@@ -161,9 +154,7 @@ export const formatDateTime = (date: Date, timeZone: string): string => {
 // 例: 2026-11-17T12:34:56+09:00
 export const formatIso = (date: Date, timeZone: string): string => {
   const offset = formatOffset(date, timeZone);
-  return `${formatDateTime(date, timeZone).replace(" ", "T")}${
-    offset === "+00:00" ? "Z" : offset
-  }`;
+  return `${formatDateTime(date, timeZone).replace(" ", "T")}${offset === "+00:00" ? "Z" : offset}`;
 };
 
 const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -195,10 +186,7 @@ const DATE_TIME_PATTERN =
 // 2026-11-17 12:34:56、2026/11/17、2026-11-17T12:34:56.789+09:00、
 // 2026-11-17 12:00:00.123456+09 などを受け付ける。小数秒のミリ秒未満は切り捨てる。
 // オフセットがなければ timeZone の時刻として解釈する
-export const parseDateTime = (
-  input: string,
-  timeZone: string
-): ParseDateTimeResult => {
+export const parseDateTime = (input: string, timeZone: string): ParseDateTimeResult => {
   const match = DATE_TIME_PATTERN.exec(input.trim());
   if (!match) {
     return {
@@ -239,8 +227,7 @@ export const parseDateTime = (
     if (offsetHours > 23 || offsetMinutes > 59) {
       return { ok: false, error: "存在しないオフセットです" };
     }
-    const offsetMs =
-      (offset[0] === "-" ? -1 : 1) * (offsetHours * 60 + offsetMinutes) * 60_000;
+    const offsetMs = (offset[0] === "-" ? -1 : 1) * (offsetHours * 60 + offsetMinutes) * 60_000;
     return { ok: true, date: new Date(utcMs - offsetMs) };
   }
 

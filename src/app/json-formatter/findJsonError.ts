@@ -1,3 +1,5 @@
+import { quoteChar, specialChar } from "../unicode/unicode";
+
 export interface JsonErrorLocation {
   // 1始まりの行番号と、その行の何文字目か
   line: number;
@@ -16,10 +18,14 @@ class JsonSyntaxError extends Error {
 
 const WHITESPACE = new Set([" ", "\t", "\n", "\r"]);
 const SIMPLE_ESCAPES = new Set(['"', "\\", "/", "b", "f", "n", "r", "t"]);
-const isDigit = (char: string | undefined) =>
-  char !== undefined && char >= "0" && char <= "9";
-const isHexDigit = (char: string | undefined) =>
-  char !== undefined && /^[0-9a-fA-F]$/.test(char);
+const isDigit = (char: string | undefined) => char !== undefined && char >= "0" && char <= "9";
+// JSON の空白ではないが空白に見える文字(全角スペース・NBSP・ゼロ幅スペースなど)
+const isSpaceLike = (char: string) => /^[\p{Zs}\u200b\u2060]$/u.test(char);
+// 見えない・空白に見えるなど、「」に入れても分からない文字
+const isSpecial = (char: string | undefined) =>
+  char !== undefined && specialChar(char.codePointAt(0) ?? 0) !== null;
+
+const isHexDigit = (char: string | undefined) => char !== undefined && /^[0-9a-fA-F]$/.test(char);
 
 // 位置を人が数える「行・文字」に直す。サロゲートペアの絵文字なども1文字と数える
 const toLocation = (input: string, position: number) => {
@@ -43,10 +49,18 @@ export const findJsonError = (input: string): JsonErrorLocation | null => {
   const unexpected = (): never => {
     if (i >= input.length) fail("JSONが途中で終わっています");
     const char = Array.from(input.slice(i))[0];
-    if (char === "'") fail("文字列はダブルクォート(\")で囲む必要があります");
+    if (char === "'") fail('文字列はダブルクォート(")で囲む必要があります');
     if (char === "\n" || char === "\r") fail("予期しない改行があります");
     if (WHITESPACE.has(char)) fail("予期しない空白があります");
-    return fail(`予期しない文字「${char}」があります`);
+    if (char === "\ufeff" && i === 0) {
+      fail("先頭に BOM(U+FEFF)があります。JSON の先頭に BOM は使えません");
+    }
+    if (isSpaceLike(char)) {
+      fail(
+        `予期しない文字${quoteChar(char)}があります。JSON の空白に使えるのは半角スペース・タブ・改行だけです`
+      );
+    }
+    return fail(`予期しない文字${quoteChar(char)}があります`);
   };
 
   const skipWhitespace = () => {
@@ -137,8 +151,8 @@ export const findJsonError = (input: string): JsonErrorLocation | null => {
     }
     while (true) {
       if (input[i] !== '"') {
-        if (input[i] === "'" || i >= input.length) unexpected();
-        fail("キーはダブルクォート(\")で囲んだ文字列にする必要があります");
+        if (input[i] === "'" || i >= input.length || isSpecial(input[i])) unexpected();
+        fail('キーはダブルクォート(")で囲んだ文字列にする必要があります');
       }
       parseString();
       skipWhitespace();
@@ -151,7 +165,7 @@ export const findJsonError = (input: string): JsonErrorLocation | null => {
         return;
       }
       if (input[i] !== ",") {
-        if (i >= input.length) unexpected();
+        if (i >= input.length || isSpecial(input[i])) unexpected();
         fail("カンマ(,)か閉じ括弧(})が必要です");
       }
       const commaPosition = i;
@@ -176,7 +190,7 @@ export const findJsonError = (input: string): JsonErrorLocation | null => {
         return;
       }
       if (input[i] !== ",") {
-        if (i >= input.length) unexpected();
+        if (i >= input.length || isSpecial(input[i])) unexpected();
         fail("カンマ(,)か閉じ括弧(])が必要です");
       }
       const commaPosition = i;
@@ -203,7 +217,10 @@ export const findJsonError = (input: string): JsonErrorLocation | null => {
     if (i >= input.length) fail("JSONが入力されていません");
     parseValue();
     skipWhitespace();
-    if (i < input.length) fail("JSONの後ろに余分な文字があります");
+    if (i < input.length) {
+      if (isSpecial(input[i])) unexpected();
+      fail("JSONの後ろに余分な文字があります");
+    }
     return null;
   } catch (e) {
     if (!(e instanceof JsonSyntaxError)) throw e;

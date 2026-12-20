@@ -63,6 +63,11 @@ test.describe("JSON整形", () => {
 
     await input.fill('{"a":1}');
     await expect(errorAlert(page)).toHaveCount(0);
+
+    // 見えない文字はコードポイントと名前で示す(#109)
+    await input.fill('{"a":\u30001}');
+    await page.getByRole("button", { name: "整形" }).click();
+    await expect(errorAlert(page)).toContainText("予期しない文字U+3000(全角スペース)があります");
   });
 });
 
@@ -81,7 +86,9 @@ test.describe("JWTデコーダー", () => {
     await expect(resultBlock(page, "ペイロード").locator("pre")).toContainText(
       '"sub": "1234567890"'
     );
-    await expect(resultBlock(page, "ペイロード")).toContainText("有効期限(exp): 2018/1/18 10:30:22(期限切れ)");
+    await expect(resultBlock(page, "ペイロード")).toContainText(
+      "有効期限(exp): 2018/1/18 10:30:22(期限切れ)"
+    );
     await expect(resultBlock(page, "署名").locator("pre")).toHaveText("sig");
   });
 
@@ -143,7 +150,9 @@ test.describe("Base64エンコード・デコード", () => {
     );
 
     await page.getByRole("button", { name: "結果を入力にしてデコード" }).click();
-    await expect(page.getByLabel("デコードするテキスト")).toHaveValue("44GT44KT44Gr44Gh44GvIPCfkY0");
+    await expect(page.getByLabel("デコードするテキスト")).toHaveValue(
+      "44GT44KT44Gr44Gh44GvIPCfkY0"
+    );
     await expect(resultBlock(page, "デコード結果").locator("pre")).toHaveText("こんにちは 👍");
   });
 
@@ -189,7 +198,9 @@ test.describe("Base64エンコード・デコード", () => {
     await page.getByRole("button", { name: "デコード", exact: true }).click();
     await page.getByLabel("デコードするテキスト").fill("k/qWe4zq");
     await expect(errorAlert(page)).toHaveCount(0);
-    await expect(resultBlock(page, "Shift_JISとして読んだ結果").locator("pre")).toHaveText("日本語");
+    await expect(resultBlock(page, "Shift_JISとして読んだ結果").locator("pre")).toHaveText(
+      "日本語"
+    );
     await expect(resultBlock(page, "16進ダンプ").locator("pre")).toHaveText(
       "00000000  93 fa 96 7b 8c ea"
     );
@@ -241,10 +252,14 @@ test.describe("HTMLエスケープ", () => {
     await expect(result).toHaveText("&lt;a title=&quot;x&quot;&gt;&amp;あ👍&lt;/a&gt;");
 
     await page.getByLabel("ASCII以外の文字も数値文字参照にする").check();
-    await expect(result).toHaveText("&lt;a title=&quot;x&quot;&gt;&amp;&#x3042;&#x1F44D;&lt;/a&gt;");
+    await expect(result).toHaveText(
+      "&lt;a title=&quot;x&quot;&gt;&amp;&#x3042;&#x1F44D;&lt;/a&gt;"
+    );
 
     await page.getByRole("button", { name: "結果を入力にしてデコード" }).click();
-    await expect(resultBlock(page, "デコード結果").locator("pre")).toHaveText(`<a title="x">&あ👍</a>`);
+    await expect(resultBlock(page, "デコード結果").locator("pre")).toHaveText(
+      `<a title="x">&あ👍</a>`
+    );
   });
 
   test("デコードと不正な数値文字参照のエラー", async ({ page }) => {
@@ -259,12 +274,44 @@ test.describe("HTMLエスケープ", () => {
   });
 });
 
+test.describe("URL解析", () => {
+  test("URLを分解し、クエリパラメーターをデコードして並べる", async ({ page }) => {
+    await page.goto("/url-parse");
+    const input = page.getByLabel("解析するURL");
+    await input.fill("https://User@Example.com:8080/a%20b?q=%E3%81%82+x&a=1&a=2#top");
+
+    await expect(definition(page, "スキーム")).toHaveText("https");
+    await expect(definition(page, "ホスト名")).toHaveText("example.com");
+    await expect(definition(page, "ポート")).toHaveText("8080");
+    await expect(definition(page, "パス(デコード後)")).toHaveText("/a b");
+    await expect(definition(page, "フラグメント")).toHaveText("top");
+
+    const params = page.getByRole("table", { name: /クエリパラメーター/ });
+    await expect(page.getByRole("heading", { name: "クエリパラメーター(3件)" })).toBeVisible();
+    const rows = params.locator("tbody tr");
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator("td").nth(0)).toHaveText("q");
+    await expect(rows.nth(0).locator("td").nth(1)).toHaveText("あ x");
+    await expect(rows.nth(2).locator("td").nth(1)).toHaveText("2");
+
+    await input.fill("example.com/?a=1");
+    await expect(errorAlert(page)).toContainText("スキーム");
+    await expect(definition(page, "スキーム")).toHaveCount(0);
+
+    await input.fill("localhost:3000");
+    await expect(errorAlert(page)).toContainText("https://localhost:3000 のようにスキームを付けて");
+    await expect(definition(page, "スキーム")).toHaveCount(0);
+  });
+});
+
 test.describe("UUID生成", () => {
   const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
   const V7_COMPACT_UPPER = /^[0-9A-F]{12}7[0-9A-F]{3}[89AB][0-9A-F]{15}$/;
 
   const generated = async (page: import("@playwright/test").Page) =>
-    (await resultBlock(page, /生成結果/).locator("pre").textContent())!.split("\n");
+    (await resultBlock(page, /生成結果/)
+      .locator("pre")
+      .textContent())!.split("\n");
 
   test("指定した個数の v4 を生成する", async ({ page }) => {
     await page.goto("/uuid");
@@ -299,11 +346,35 @@ test.describe("UUID生成", () => {
     await page.getByRole("button", { name: "v7" }).click();
     await expect(resultBlock(page, /生成結果/)).toHaveCount(0);
   });
+
+  test("UUIDを解析し、v7 の生成日時を表示する", async ({ page }) => {
+    await page.goto("/uuid");
+    const input = page.getByLabel("解析するUUID");
+    await input.fill("urn:uuid:017F22E2-79B0-7CC3-98C4-DC0C0C07398F");
+    await expect(definition(page, "正規化した表記")).toHaveText(
+      "017f22e2-79b0-7cc3-98c4-dc0c0c07398f"
+    );
+    await expect(definition(page, "バージョン")).toHaveText("v7(Unixミリ秒の時刻とランダム)");
+    await expect(definition(page, "バリアント")).toHaveText("RFC 9562(標準)");
+    // E2E のタイムゾーンは Asia/Tokyo
+    await expect(definition(page, "生成日時(Asia/Tokyo)")).toHaveText("2022-02-23 04:22:22");
+    await expect(definition(page, "生成日時(ISO 8601)")).toHaveText("2022-02-22T19:22:22Z");
+    await expect(definition(page, "Unixミリ秒")).toHaveText("1645557742000");
+
+    await input.fill("017f22e2-79b0-7cc3-98c4-dc0c0c07398g");
+    await expect(errorAlert(page)).toContainText("36文字目の「g」");
+    await expect(definition(page, "正規化した表記")).toHaveCount(0);
+
+    await input.fill("00000000-0000-0000-0000-000000000000");
+    await expect(definition(page, "種類")).toContainText("Nil UUID");
+  });
 });
 
 test.describe("パスワード生成", () => {
   const generated = async (page: import("@playwright/test").Page) =>
-    (await resultBlock(page, /生成結果/).locator("pre").textContent())!.split("\n");
+    (await resultBlock(page, /生成結果/)
+      .locator("pre")
+      .textContent())!.split("\n");
 
   test("指定した長さ・個数で、選んだ種類の文字を必ず含めて生成する", async ({ page }) => {
     await page.goto("/password");
@@ -573,14 +644,16 @@ test.describe("正規表現テスター", () => {
 test.describe("進数変換", () => {
   test("10進数を各進数に変換し、16進数の入力と不正な文字のエラー", async ({ page }) => {
     await page.goto("/base-convert");
-    const input = page.getByLabel("変換する数値");
-    await input.fill("18446744073709551617");
+    await page.getByLabel("10進数の値").fill("18446744073709551617");
     await expect(definition(page, "2進数")).toHaveText(`1${"0".repeat(63)}1`);
     await expect(definition(page, "8進数")).toHaveText("2000000000000000000001");
     await expect(definition(page, "16進数")).toHaveText("10000000000000001");
     await expect(page.getByRole("button", { name: "16進数をコピー" })).toBeVisible();
 
+    // 入力欄の名前は見えるラベルと同じで、選んだ進数を含む (#123)
     await page.getByRole("button", { name: "16進数", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "10進数の値" })).toHaveCount(0);
+    const input = page.getByRole("textbox", { name: "16進数の値" });
     await input.fill("-0xFF_FF");
     await expect(definition(page, "10進数")).toHaveText("-65535");
     await page.getByLabel("2進数を4桁ごとに区切る").check();
@@ -589,6 +662,37 @@ test.describe("進数変換", () => {
     await input.fill("0xfg");
     await expect(errorAlert(page)).toContainText("4文字目の「g」");
     await expect(page.getByRole("button", { name: "10進数をコピー" })).toHaveCount(0);
+  });
+
+  test("ビット幅を選ぶと2の補数で表し、符号付き・符号なしの両方で読む", async ({ page }) => {
+    await page.goto("/base-convert");
+    const bitWidth = page.getByRole("group", { name: "ビット幅(2の補数)" });
+    await bitWidth.getByRole("button", { name: "32ビット" }).click();
+    await page.getByLabel("10進数の値").fill("-1");
+    await expect(definition(page, "16進数")).toHaveText("ffffffff");
+    await expect(definition(page, "2進数")).toHaveText("1".repeat(32));
+    await expect(definition(page, "10進数(符号なし)")).toHaveText("4294967295");
+    await expect(page.getByRole("button", { name: "10進数(符号付き)をコピー" })).toBeVisible();
+
+    await page.getByRole("button", { name: "16進数", exact: true }).click();
+    const input = page.getByLabel("16進数の値");
+    await input.fill("0xFFFFFFFE");
+    await expect(definition(page, "10進数(符号付き)")).toHaveText("-2");
+    await expect(definition(page, "10進数(符号なし)")).toHaveText("4294967294");
+
+    await bitWidth.getByRole("button", { name: "8ビット", exact: true }).click();
+    await input.fill("80");
+    await expect(definition(page, "10進数(符号付き)")).toHaveText("-128");
+    await page.getByLabel("2進数を4桁ごとに区切る").check();
+    await expect(definition(page, "2進数")).toHaveText("1000 0000");
+
+    await input.fill("100");
+    await expect(errorAlert(page)).toContainText("256 は8ビットに収まりません");
+
+    // なしに戻すと「-」付きの表示に戻る
+    await bitWidth.getByRole("button", { name: "なし" }).click();
+    await input.fill("-ff");
+    await expect(definition(page, "10進数")).toHaveText("-255");
   });
 });
 
@@ -602,6 +706,16 @@ test.describe("カラーコード変換", () => {
     await expect(definition(page, "HSL")).toHaveText("hsl(210, 50%, 40%)");
     await expect(page.getByRole("button", { name: "HEXをコピー" })).toBeVisible();
     await expect(page.getByRole("img", { name: "色の見本: #336699" })).toBeVisible();
+    await expect(definition(page, "色名")).toHaveCount(0);
+
+    // CSS の色名を読み、一致する色名も表示する
+    await input.fill("RebeccaPurple");
+    await expect(definition(page, "HEX")).toHaveText("#663399");
+    await expect(definition(page, "色名")).toHaveText("rebeccapurple");
+    await input.fill("#808080");
+    await expect(definition(page, "色名")).toHaveText("gray");
+    await input.fill("reddish");
+    await expect(errorAlert(page)).toContainText("「reddish」という CSS の色名はありません");
 
     await input.fill("rgb(255 0 0 / 50%)");
     await expect(definition(page, "HEX")).toHaveText("#ff000080");
@@ -634,17 +748,24 @@ test.describe("カラーコード変換", () => {
     await background.fill("#ffff");
     await expect(definition(page, "コントラスト比")).toHaveText("4.47:1");
     await background.fill("white");
-    await expect(errorAlert(page)).toContainText("背景色: 「white」はカラーコードとして読めません");
+    await expect(definition(page, "コントラスト比")).toHaveText("4.47:1");
+    await background.fill("whitish");
+    await expect(errorAlert(page)).toContainText(
+      "背景色: 「whitish」という CSS の色名はありません"
+    );
     await expect(definition(page, "コントラスト比")).toHaveCount(0);
   });
 });
 
 test.describe("cron式の解説", () => {
-  test("意味と次の実行日時をタイムゾーンを変えて表示し、不正な式はエラーにする", async ({ page }) => {
+  test("意味と次の実行日時をタイムゾーンを変えて表示し、不正な式はエラーにする", async ({
+    page,
+  }) => {
     // 2026-12-01 09:00 (日本時間、火曜日)
     await page.clock.setFixedTime(new Date("2026-12-01T00:00:00Z"));
     await page.goto("/cron");
-    const input = page.getByLabel("cron式", { exact: true });
+    // 入力欄の名前は見えるラベルと同じで、フィールドの順も読み上げる (#130)
+    const input = page.getByRole("textbox", { name: "cron式(分 時 日 月 曜日)", exact: true });
     await input.fill("*/15 9-18 * * 1-5");
     await expect(page.getByText("毎週月〜金曜日、9時〜18時台の15分ごと")).toBeVisible();
     const runs = page.getByRole("list", { name: "次の実行日時" }).getByRole("listitem");
@@ -660,12 +781,54 @@ test.describe("cron式の解説", () => {
     await expect(page.getByText("= 0 0 * * *")).toBeVisible();
 
     await input.fill("0 0 30 2 *");
-    await expect(page.locator(".MuiAlert-colorInfo")).toContainText("50年以内に実行される日時がありません");
+    await expect(page.locator(".MuiAlert-colorInfo")).toContainText(
+      "50年以内に実行される日時がありません"
+    );
 
     await input.fill("0 24 * * *");
     await expect(errorAlert(page)).toContainText("時(2つ目のフィールド)");
     await input.fill("");
     await expect(errorAlert(page)).toHaveCount(0);
+  });
+});
+
+test.describe("和暦・西暦変換", () => {
+  test("西暦の年・日付を和暦に、和暦を西暦に変換し、期間外の和暦は警告する", async ({ page }) => {
+    await page.goto("/wareki");
+    const seireki = page.getByLabel("変換する西暦");
+    await seireki.fill("2019");
+    await expect(definition(page, "和暦(4月30日まで)")).toHaveText("平成31年");
+    await expect(definition(page, "和暦(5月1日から)")).toHaveText("令和元年");
+    await expect(definition(page, "略記(5月1日から)")).toHaveText("R1");
+    await expect(page.getByText("2019年は5月1日に平成から令和に改元されました")).toBeVisible();
+
+    await seireki.fill("1989-01-07");
+    await expect(definition(page, "和暦")).toHaveText("昭和64年1月7日");
+    await seireki.fill("1989/1/8");
+    await expect(definition(page, "和暦")).toHaveText("平成元年1月8日");
+    await expect(definition(page, "曜日")).toHaveText("日曜日");
+
+    await seireki.fill("1867");
+    await expect(errorAlert(page)).toContainText("明治より前");
+    await seireki.fill("");
+    await expect(errorAlert(page)).toHaveCount(0);
+
+    const wareki = page.getByLabel("変換する和暦");
+    await wareki.fill("R7");
+    await expect(definition(page, "西暦")).toHaveText("2025年");
+    await wareki.fill("H31.4.30");
+    await expect(definition(page, "西暦")).toHaveText("2019年4月30日");
+    await expect(definition(page, "ISO 8601")).toHaveText("2019-04-30");
+
+    await wareki.fill("平成32年");
+    await expect(page.locator(".MuiAlert-colorWarning")).toContainText(
+      "平成32年という年はありません"
+    );
+    await expect(definition(page, "西暦")).toHaveText("2020年");
+    await expect(definition(page, "和暦")).toHaveText("令和2年");
+
+    await wareki.fill("令和7年2月30日");
+    await expect(errorAlert(page)).toContainText("存在しない日付です");
   });
 });
 
@@ -689,5 +852,70 @@ test.describe("全角・半角変換", () => {
     }
     await expect(errorAlert(page)).toContainText("1つ以上選んでください");
     await expect(resultBlock(page, "変換結果")).toHaveCount(0);
+  });
+});
+
+test.describe("命名規則の変換", () => {
+  test("名前を各命名規則に変換し、複数行は1行ずつ変換する", async ({ page }) => {
+    await page.goto("/case-convert");
+    const input = page.getByLabel("変換する名前");
+    await input.fill("XMLHttpRequest");
+    await expect(definition(page, "camelCase")).toHaveText("xmlHttpRequest");
+    await expect(definition(page, "PascalCase")).toHaveText("XmlHttpRequest");
+    await expect(definition(page, "snake_case")).toHaveText("xml_http_request");
+    await expect(definition(page, "CONSTANT_CASE")).toHaveText("XML_HTTP_REQUEST");
+    await expect(definition(page, "kebab-case")).toHaveText("xml-http-request");
+    await expect(definition(page, "Train-Case")).toHaveText("Xml-Http-Request");
+    await expect(definition(page, "dot.case")).toHaveText("xml.http.request");
+    await expect(definition(page, "空白区切り")).toHaveText("xml http request");
+
+    await input.fill("userID\nversion2_id");
+    await expect(definition(page, "snake_case")).toHaveText("user_id\nversion2_id");
+    await expect(definition(page, "camelCase")).toHaveText("userId\nversion2Id");
+    await expect(page.getByRole("button", { name: "camelCaseをコピー" })).toBeVisible();
+
+    await input.fill("");
+    await expect(definition(page, "camelCase")).toHaveCount(0);
+  });
+});
+
+test.describe("Unicode文字の解析・正規化", () => {
+  test("文字を1つずつ表にし、見えない文字を知らせ、正規化の結果を出す", async ({ page }) => {
+    await page.goto("/unicode");
+    // 「か」+ 結合用濁点、ゼロ幅スペース、絵文字(サロゲートペア)
+    await page.getByLabel("解析するテキスト").fill("か\u3099\u200b😀");
+    await expect(definition(page, "文字数(コードポイント)")).toHaveText("4");
+    await expect(definition(page, "UTF-16 のコード単位数")).toHaveText("5");
+    await expect(definition(page, "UTF-8 のバイト数")).toHaveText("13");
+
+    const table = page.getByRole("table", { name: "文字の一覧" });
+    const rows = table.locator("tbody tr");
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0)).toContainText("U+304B");
+    await expect(rows.nth(0)).toContainText("E3 81 8B");
+    await expect(rows.nth(1)).toContainText("結合用濁点");
+    await expect(rows.nth(2)).toContainText("ZWSP");
+    await expect(rows.nth(2)).toContainText("ゼロ幅スペース");
+    await expect(rows.nth(3)).toContainText("D83D DE00");
+    await expect(rows.nth(3)).toContainText("F0 9F 98 80");
+
+    await expect(page.locator(".MuiAlert-colorWarning")).toContainText(
+      "ゼロ幅スペース(U+200B) 1 個"
+    );
+    await expect(
+      page.locator(".MuiAlert-colorInfo").filter({ hasText: "濁点・半濁点が分かれた文字" })
+    ).toBeVisible();
+    await expect(resultBlock(page, "NFC(入力と異なる)").locator("pre")).toHaveText("が\u200b😀");
+    await expect(resultBlock(page, "NFD(入力と同じ)")).toBeVisible();
+
+    await page.getByLabel("解析するテキスト").fill("ＡｶﾞA");
+    await expect(page.locator(".MuiAlert-colorWarning")).toHaveCount(0);
+    await expect(page.locator(".MuiAlert-colorInfo").filter({ hasText: "互換文字" })).toContainText(
+      "Ａ ｶ ﾞ"
+    );
+    await expect(resultBlock(page, "NFKC(入力と異なる)").locator("pre")).toHaveText("AガA");
+
+    await page.getByLabel("解析するテキスト").fill("");
+    await expect(table).toHaveCount(0);
   });
 });

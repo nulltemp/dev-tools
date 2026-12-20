@@ -1,8 +1,7 @@
 // 絵文字や結合文字を1文字として数えるため、書記素単位で分割する
 const segmenter = new Intl.Segmenter("ja", { granularity: "grapheme" });
 
-export const countGraphemes = (text: string): number =>
-  Array.from(segmenter.segment(text)).length;
+export const countGraphemes = (text: string): number => Array.from(segmenter.segment(text)).length;
 
 // 全角スペースなども空白として除くため、\s(Unicode の空白・改行)で判定する
 export const countGraphemesWithoutWhitespace = (text: string): number =>

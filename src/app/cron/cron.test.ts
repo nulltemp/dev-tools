@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { formatDateTime } from "../unix-timestamp/timestamp";
-import { describeCron, MAX_SEARCH_YEARS, nextRuns, parseCron, usesDayOr, type CronSchedule } from "./cron";
+import {
+  describeCron,
+  MAX_SEARCH_YEARS,
+  nextRuns,
+  parseCron,
+  usesDayOr,
+  type CronSchedule,
+} from "./cron";
 
 const parse = (input: string): CronSchedule => {
   const result = parseCron(input);
@@ -60,10 +67,16 @@ describe("parseCron", () => {
       ok: false,
       error: "時(2つ目のフィールド): 「x」は数値ではありません",
     });
-    expect(parseCron("0 5-1 * * *")).toMatchObject({ error: expect.stringContaining("小さい値から") });
-    expect(parseCron("*/0 * * * *")).toMatchObject({ error: expect.stringContaining("1以上の整数") });
+    expect(parseCron("0 5-1 * * *")).toMatchObject({
+      error: expect.stringContaining("小さい値から"),
+    });
+    expect(parseCron("*/0 * * * *")).toMatchObject({
+      error: expect.stringContaining("1以上の整数"),
+    });
     expect(parseCron("1,,2 * * * *")).toMatchObject({ error: expect.stringContaining("「,」") });
-    expect(parseCron("1-2-3 * * * *")).toMatchObject({ error: expect.stringContaining("「1-2-3」") });
+    expect(parseCron("1-2-3 * * * *")).toMatchObject({
+      error: expect.stringContaining("「1-2-3」"),
+    });
   });
 
   it("フィールドの数が5つでなければエラーにする", () => {
@@ -135,9 +148,16 @@ describe("nextRuns", () => {
 
   it("タイムゾーンの現地時刻で計算する", () => {
     // 2026-12-01T00:00Z は日本時間 9:00
-    expect(runs("0 9 * * *", "2026-12-01T00:00:00Z", "Asia/Tokyo", 1)).toEqual(["2026-12-02 09:00"]);
+    expect(runs("0 9 * * *", "2026-12-01T00:00:00Z", "Asia/Tokyo", 1)).toEqual([
+      "2026-12-02 09:00",
+    ]);
     expect(
-      nextRuns(parse("0 9 * * *"), new Date("2026-12-01T00:00:00Z"), "Asia/Tokyo", 1)[0].toISOString()
+      nextRuns(
+        parse("0 9 * * *"),
+        new Date("2026-12-01T00:00:00Z"),
+        "Asia/Tokyo",
+        1
+      )[0].toISOString()
     ).toBe("2026-12-02T00:00:00.000Z");
   });
 
@@ -200,7 +220,12 @@ describe("nextRuns", () => {
     ]);
     // 東へずれるタイムゾーンでも早いほう(Berlin: 2026-10-25 03:00 → 02:00)
     expect(
-      nextRuns(parse("30 2 25 10 *"), new Date("2026-10-01T00:00:00Z"), "Europe/Berlin", 1)[0].toISOString()
+      nextRuns(
+        parse("30 2 25 10 *"),
+        new Date("2026-10-01T00:00:00Z"),
+        "Europe/Berlin",
+        1
+      )[0].toISOString()
     ).toBe("2026-10-25T00:30:00.000Z");
   });
 });

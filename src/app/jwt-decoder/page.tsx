@@ -51,9 +51,7 @@ const toTimeNotes = (decoded: DecodedJwt): TimeNote[] => {
   if (decoded.expiresAt) {
     notes.push({
       label: "有効期限(exp)",
-      text: `${formatDate(decoded.expiresAt)}${
-        decoded.isExpired ? "(期限切れ)" : ""
-      }`,
+      text: `${formatDate(decoded.expiresAt)}${decoded.isExpired ? "(期限切れ)" : ""}`,
       alert: decoded.isExpired,
     });
   }
@@ -115,11 +113,7 @@ export default function JwtDecoderPage() {
         {decoded && (
           <>
             <CodeBlock title="ヘッダー" text={decoded.header} copyLabel="ヘッダーをコピー" />
-            <CodeBlock
-              title="ペイロード"
-              text={decoded.payload}
-              copyLabel="ペイロードをコピー"
-            >
+            <CodeBlock title="ペイロード" text={decoded.payload} copyLabel="ペイロードをコピー">
               {decoded.timeNotes.length > 0 &&
                 decoded.timeNotes.map((note) => (
                   <Typography

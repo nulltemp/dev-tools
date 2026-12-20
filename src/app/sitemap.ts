@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { lastModified } from "./lastModified";
-import { SITE_URL, tools } from "./tools";
+import { PRIVACY_POLICY_PATH, SITE_URL, tools } from "./tools";
 
 // output: "export" では静的生成を明示する必要がある
 export const dynamic = "force-static";
@@ -25,6 +25,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
         { url: `${SITE_URL}${tool.href}`, changeFrequency: "monthly", priority: 0.8 },
         toolSources(tool.href)
       )
+    ),
+    withLastModified(
+      { url: `${SITE_URL}${PRIVACY_POLICY_PATH}`, changeFrequency: "yearly", priority: 0.3 },
+      [`src/app${PRIVACY_POLICY_PATH}/`]
     ),
   ];
 }

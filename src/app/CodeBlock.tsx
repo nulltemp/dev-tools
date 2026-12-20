@@ -56,9 +56,7 @@ export default function CodeBlock({
         {text}
       </Box>
       {children && (
-        <Box sx={{ px: 2, py: 1.5, borderTop: 1, borderColor: "divider" }}>
-          {children}
-        </Box>
+        <Box sx={{ px: 2, py: 1.5, borderTop: 1, borderColor: "divider" }}>{children}</Box>
       )}
     </Paper>
   );

@@ -67,6 +67,26 @@ describe("decodeBase64", () => {
       ok: false,
       error: "Base64で使えない文字「*」が含まれています",
     });
+    expect(decodeBase64("aGVs\u200bbG8=")).toMatchObject({
+      ok: false,
+      error: "Base64で使えない文字U+200B(ゼロ幅スペース)が含まれています",
+    });
+  });
+
+  it("絵文字など BMP の外の文字はサロゲートの片割れでなく 1 文字として示す", () => {
+    expect(decodeBase64("SGVsbG8😀")).toMatchObject({
+      ok: false,
+      error: "Base64で使えない文字「😀」が含まれています",
+    });
+    expect(decodeBase64("𠮷SGVsbG8")).toMatchObject({
+      ok: false,
+      error: "Base64で使えない文字「𠮷」が含まれています",
+    });
+    // 対になっていないサロゲートは、そのまま単独のサロゲートとして示す
+    expect(decodeBase64("SGVsbG8\ud83d")).toMatchObject({
+      ok: false,
+      error: "Base64で使えない文字U+D83D(単独のサロゲート)が含まれています",
+    });
   });
 
   it("途中の = はエラーにする", () => {
@@ -125,7 +145,9 @@ describe("decodeBase64 の Shift_JIS・EUC-JP", () => {
 
   it("EUC-JP のテキストを、半角カタカナとして読めてしまう Shift_JIS より先に並べる", () => {
     // EUC-JP の「あいう」= A4 A2 A4 A4 A4 A6(Shift_JIS では半角カタカナ「､｢､､､ｦ」)
-    const result = decodeBase64(encodeBase64Bytes(new Uint8Array([0xa4, 0xa2, 0xa4, 0xa4, 0xa4, 0xa6])));
+    const result = decodeBase64(
+      encodeBase64Bytes(new Uint8Array([0xa4, 0xa2, 0xa4, 0xa4, 0xa4, 0xa6]))
+    );
     expect(result.legacyTexts?.[0]).toEqual({ encoding: "EUC-JP", text: "あいう" });
   });
 

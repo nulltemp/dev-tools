@@ -55,9 +55,7 @@ export default function PasswordPage() {
   };
 
   const toggleKind = (kind: CharKind, checked: boolean) =>
-    update(() =>
-      setKinds((prev) => (checked ? [...prev, kind] : prev.filter((k) => k !== kind)))
-    );
+    update(() => setKinds((prev) => (checked ? [...prev, kind] : prev.filter((k) => k !== kind))));
 
   const handleGenerate = () => {
     const count = clampInt(countInput, 1, MAX_COUNT);

@@ -62,9 +62,7 @@ describe("generatePassword", () => {
   });
 
   it("乱数で文字を選ぶ", () => {
-    expect(generatePassword({ length: 4, kinds: ["digits"] }, sequence(0, 1, 2, 13))).toBe(
-      "0123"
-    );
+    expect(generatePassword({ length: 4, kinds: ["digits"] }, sequence(0, 1, 2, 13))).toBe("0123");
   });
 
   it("種類を必ず含める場合は、欠けていれば全体を作り直す", () => {

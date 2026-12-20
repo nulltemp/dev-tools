@@ -9,7 +9,7 @@ const PRODUCTION_HOST = new URL(SITE_URL).hostname;
 const subscribe = () => () => {};
 
 // 静的エクスポートなのでビルド時には配信先が分からない。ブラウザで本番のホスト名のときだけ GA を読み込み、
-// Cloudflare Pages のプレビュー(*.pages.dev)や手元の npm run start(localhost)は計測しない
+// Cloudflare Pages のプレビュー(*.pages.dev)や手元の npm run start(127.0.0.1)は計測しない
 export default function Analytics({ gaId }: { gaId: string }) {
   const isProduction = useSyncExternalStore(
     subscribe,

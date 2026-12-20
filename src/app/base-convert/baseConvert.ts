@@ -1,3 +1,4 @@
+import { quoteChar } from "../unicode/unicode";
 export const BASES = [2, 8, 10, 16] as const;
 export type Base = (typeof BASES)[number];
 
@@ -38,7 +39,10 @@ export const parseInteger = (input: string, base: Base): ParseResult | null => {
     skipSeparators();
   }
 
-  const prefix = chars.slice(i, i + 2).join("").toLowerCase();
+  const prefix = chars
+    .slice(i, i + 2)
+    .join("")
+    .toLowerCase();
   const prefixBase = PREFIX_BASES[prefix];
   if (prefixBase !== undefined && !(base === 16 && prefix === "0b")) {
     if (prefixBase !== base) {
@@ -58,7 +62,7 @@ export const parseInteger = (input: string, base: Base): ParseResult | null => {
     if (Number.isNaN(digit) || digit >= base || char.length !== 1) {
       return {
         ok: false,
-        error: `${i + 1}文字目の「${char}」は${BASE_NAMES[base]}の数字として使えません`,
+        error: `${i + 1}文字目の${quoteChar(char)}は${BASE_NAMES[base]}の数字として使えません`,
       };
     }
     digits += char.toLowerCase();
@@ -95,6 +99,67 @@ export const formatInteger = (
   { groupBinary = false, uppercaseHex = false }: FormatOptions = {}
 ): string => {
   const text = value.toString(base);
+  if (base === 2 && groupBinary) return groupDigits(text);
+  if (base === 16 && uppercaseHex) return text.toUpperCase();
+  return text;
+};
+
+// 2の補数で表すときのビット幅
+export const BIT_WIDTHS = [8, 16, 32, 64, 128] as const;
+export type BitWidth = (typeof BIT_WIDTHS)[number];
+
+export interface BitRange {
+  signedMin: bigint;
+  signedMax: bigint;
+  unsignedMax: bigint;
+}
+
+// n ビットの符号付き(-2^(n-1)〜2^(n-1)-1)・符号なし(0〜2^n-1)の範囲
+export const bitRange = (bits: number): BitRange => {
+  const half = 1n << BigInt(bits - 1);
+  return { signedMin: -half, signedMax: half - 1n, unsignedMax: (half << 1n) - 1n };
+};
+
+// 値を n ビットの2の補数のビット列(0〜2^n-1 の符号なし整数)にする。
+// 符号付きでも符号なしでも n ビットに収まらない値(-2^(n-1) 未満、2^n 以上)は null。
+// 2^(n-1)〜2^n-1 の値はそのまま(符号なしとして読んだビット列)
+export const toTwosComplement = (value: bigint, bits: number): bigint | null => {
+  const { signedMin, unsignedMax } = bitRange(bits);
+  if (value < signedMin || value > unsignedMax) return null;
+  return BigInt.asUintN(bits, value);
+};
+
+// n ビットのビット列(0〜2^n-1)を符号付き整数として読む。最上位ビットが1なら負の数。範囲外は null
+export const fromTwosComplement = (pattern: bigint, bits: number): bigint | null => {
+  if (pattern < 0n || pattern > bitRange(bits).unsignedMax) return null;
+  return BigInt.asIntN(bits, pattern);
+};
+
+export type BitWidthResult =
+  { ok: true; unsigned: bigint; signed: bigint } | { ok: false; error: string };
+
+// 値を n ビットの整数として、符号付き・符号なしの両方で読む。収まらなければ範囲を添えたエラー
+export const readWithBitWidth = (value: bigint, bits: number): BitWidthResult => {
+  const unsigned = toTwosComplement(value, bits);
+  if (unsigned === null) {
+    const { signedMin, signedMax, unsignedMax } = bitRange(bits);
+    return {
+      ok: false,
+      error: `${value} は${bits}ビットに収まりません(符号付きは ${signedMin}〜${signedMax}、符号なしは 0〜${unsignedMax})`,
+    };
+  }
+  return { ok: true, unsigned, signed: BigInt.asIntN(bits, unsigned) };
+};
+
+// n ビットのビット列を表す。2進数はビット幅の桁、16進数は n/4 桁までゼロ埋めする(8進数・10進数は埋めない)
+export const formatBitPattern = (
+  pattern: bigint,
+  base: Base,
+  bits: number,
+  { groupBinary = false, uppercaseHex = false }: FormatOptions = {}
+): string => {
+  const width = base === 2 ? bits : base === 16 ? Math.ceil(bits / 4) : 0;
+  const text = pattern.toString(base).padStart(width, "0");
   if (base === 2 && groupBinary) return groupDigits(text);
   if (base === 16 && uppercaseHex) return text.toUpperCase();
   return text;

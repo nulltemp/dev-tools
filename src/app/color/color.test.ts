@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkContrast,
+  colorName,
   contrastRatio,
   formatHex,
   formatHsl,
@@ -10,6 +11,9 @@ import {
   relativeLuminance,
   type Color,
 } from "./color";
+import { NAMED_COLORS } from "./namedColors";
+
+const NAMED_COLORS_COUNT = Object.keys(NAMED_COLORS).length;
 
 const color = (input: string): Color => {
   const result = parseColor(input);
@@ -64,8 +68,16 @@ describe("parseColor", () => {
   });
 
   it("hsl() と hsla() を読む", () => {
-    expect(all("hsl(210, 50%, 40%)")).toEqual(["#336699", "rgb(51, 102, 153)", "hsl(210, 50%, 40%)"]);
-    expect(all("hsl(120deg 100% 25%)")).toEqual(["#008000", "rgb(0, 128, 0)", "hsl(120, 100%, 25%)"]);
+    expect(all("hsl(210, 50%, 40%)")).toEqual([
+      "#336699",
+      "rgb(51, 102, 153)",
+      "hsl(210, 50%, 40%)",
+    ]);
+    expect(all("hsl(120deg 100% 25%)")).toEqual([
+      "#008000",
+      "rgb(0, 128, 0)",
+      "hsl(120, 100%, 25%)",
+    ]);
     // HEX から求めた HSL は小数1桁まで表示する
     expect(formatHsl(color("#008000"))).toBe("hsl(120, 100%, 25.1%)");
     expect(formatHsl(color("hsla(0, 100%, 50%, 0.3)"))).toBe("hsla(0, 100%, 50%, 0.3)");
@@ -78,19 +90,55 @@ describe("parseColor", () => {
     expect(error("rgb(300, 0, 0)")).toBe("R の「300」は0〜255の範囲にしてください");
     expect(error("rgb(0 -1 0)")).toBe("G の「-1」は0〜255の範囲にしてください");
     expect(error("rgb(0, 0, 101%)")).toBe("B の「101%」は0%〜100%の範囲にしてください");
-    expect(error("rgba(0, 0, 0, 1.5)")).toBe("透明度の「1.5」は0〜1(または0%〜100%)の範囲にしてください");
+    expect(error("rgba(0, 0, 0, 1.5)")).toBe(
+      "透明度の「1.5」は0〜1(または0%〜100%)の範囲にしてください"
+    );
     expect(error("hsl(0, 120%, 50%)")).toBe("S(彩度)の「120%」は0%〜100%の範囲にしてください");
   });
 
   it("読めない入力は理由を示してエラーにする", () => {
     expect(error("#12345")).toBe("16進数のカラーコードは3・4・6・8桁です(入力は5桁です)");
     expect(error("#ggg")).toBe("「g」は16進数のカラーコードに使えません(0〜9・a〜f だけです)");
-    expect(error("red")).toContain("「red」はカラーコードとして読めません");
+    expect(error("reddish")).toBe(
+      "「reddish」という CSS の色名はありません。#rrggbb・rgb()・hsl()・色名(red など)のいずれかの形式で入力してください"
+    );
+    expect(error("red green")).toContain("「red green」はカラーコードとして読めません");
     expect(error("lab(50% 0 0)")).toContain("lab() には対応していません");
     expect(error("rgb(1, 2)")).toContain("R・G・B の3つの値が必要です");
     expect(error("rgb(a, 0, 0)")).toBe("R の「a」は数値ではありません");
     expect(error("rgb(1, 2, 3 / 0.5)")).toContain("4つ目の値として");
     expect(error("hsl(red, 0%, 0%)")).toContain("H(色相)の「red」");
+  });
+});
+
+describe("色名", () => {
+  it("CSS の色名を大文字・小文字を区別せずに読む", () => {
+    expect(NAMED_COLORS_COUNT).toBe(148);
+    expect(color("red")).toEqual({ r: 255, g: 0, b: 0, a: 1 });
+    expect(color(" White ")).toEqual({ r: 255, g: 255, b: 255, a: 1 });
+    expect(color("RebeccaPurple")).toEqual({ r: 0x66, g: 0x33, b: 0x99, a: 1 });
+    expect(color("grey")).toEqual(color("gray"));
+    // 16進数の文字だけでない色名を16進数として読まない
+    expect(formatHex(color("beige"))).toBe("#f5f5dc");
+  });
+
+  it("transparent は透明な黒", () => {
+    expect(color("transparent")).toEqual({ r: 0, g: 0, b: 0, a: 0 });
+    expect(colorName(color("Transparent"))).toBe("transparent");
+  });
+
+  it("色と一致する色名を返す(同じ色の別名はアルファベット順で先の名前)", () => {
+    expect(colorName(color("#ff0000"))).toBe("red");
+    expect(colorName(color("hsl(0, 100%, 50%)"))).toBe("red");
+    expect(colorName(color("#808080"))).toBe("gray");
+    expect(colorName(color("grey"))).toBe("gray");
+    expect(colorName(color("cyan"))).toBe("aqua");
+    expect(colorName(color("magenta"))).toBe("fuchsia");
+    expect(colorName(color("#663399"))).toBe("rebeccapurple");
+    expect(colorName(color("#336699"))).toBeNull();
+    // 半透明の色は名前付き色と一致しない
+    expect(colorName(color("#ff000080"))).toBeNull();
+    expect(colorName(color("rgba(255, 0, 0, 0)"))).toBeNull();
   });
 });
 

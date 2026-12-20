@@ -263,15 +263,18 @@ function Row({ line }: { line: DiffLine }) {
       <Box component="td" sx={numberCell}>
         {line.newNo}
       </Box>
-      <Box
-        component="td"
-        sx={{ px: 0.5, verticalAlign: "top", userSelect: "none", width: "1%" }}
-      >
+      <Box component="td" sx={{ px: 0.5, verticalAlign: "top", userSelect: "none", width: "1%" }}>
         {SIGNS[line.type]}
       </Box>
       <Box
         component="td"
-        sx={{ pr: 2, height: "1.6em", whiteSpace: "pre-wrap", overflowWrap: "anywhere", wordBreak: "break-all" }}
+        sx={{
+          pr: 2,
+          height: "1.6em",
+          whiteSpace: "pre-wrap",
+          overflowWrap: "anywhere",
+          wordBreak: "break-all",
+        }}
       >
         {line.segments
           ? line.segments.map((segment, i) =>

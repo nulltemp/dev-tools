@@ -3,7 +3,9 @@
  * ここにはテーマから参照するフォントの定義だけを置く(リセットや配色は CssBaseline が行う)。
  */
 :root {
-  --font-sans: var(--font-roboto), "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+  --font-sans:
+    var(--font-roboto), "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo,
+    sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 

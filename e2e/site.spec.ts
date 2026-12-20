@@ -1,8 +1,12 @@
 import type { Page } from "@playwright/test";
-import { GITHUB_URL, SITE_URL, tools } from "../src/app/tools";
+import { GITHUB_URL, PRIVACY_POLICY_PATH, SITE_URL, tools } from "../src/app/tools";
 import { expect, isMobile, openNav, test } from "./fixtures";
 
-const pages = [{ href: "/", name: "デベロッパーツール" }, ...tools];
+const pages = [
+  { href: "/", name: "デベロッパーツール" },
+  ...tools,
+  { href: PRIVACY_POLICY_PATH, name: "プライバシーポリシー" },
+];
 
 test.describe("サイト全体", () => {
   test("ホームに全ツールのカードがあり、開くとツールのページに移る", async ({ page }) => {
@@ -15,7 +19,10 @@ test.describe("サイト全体", () => {
     }
 
     const tool = tools[1];
-    await page.getByRole("main").getByRole("link", { name: new RegExp(tool.name) }).click();
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: new RegExp(tool.name) })
+      .click();
     await expect(page).toHaveURL(tool.href);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(tool.name);
   });
@@ -31,7 +38,9 @@ test.describe("サイト全体", () => {
 
       if (isMobile(page)) {
         // 移動したらメニューは閉じる
-        await expect(page.getByRole("navigation", { name: "ツール" }).filter({ visible: true })).toHaveCount(0);
+        await expect(
+          page.getByRole("navigation", { name: "ツール" }).filter({ visible: true })
+        ).toHaveCount(0);
       }
       const current = (await openNav(page)).getByRole("link", { name: tool.name });
       await expect(current).toHaveAttribute("aria-current", "page");
@@ -43,7 +52,9 @@ test.describe("サイト全体", () => {
     await page.goto("/");
     await openNav(page);
     // フッターはナビ(<nav>)の外にあるので、表示中のドロワーから探す
-    const link = page.getByRole("link", { name: "GitHub（ソースコード）" }).filter({ visible: true });
+    const link = page
+      .getByRole("link", { name: "GitHub（ソースコード）" })
+      .filter({ visible: true });
     await expect(link).toHaveAttribute("href", GITHUB_URL);
     await expect(link).toHaveAttribute("target", "_blank");
   });
@@ -52,8 +63,12 @@ test.describe("サイト全体", () => {
     // WCAG G201(#83)。隠れた要素にはアクセシブルな名前がないので、狭い画面ではメニューを開いて表示中のリンクを見る
     for (const href of [...pages.map((p) => p.href), "/404.html"]) {
       await page.goto(href);
+      // 本文のリンク(プライバシーポリシーなど)は、狭い画面でメニューを開くと隠れる(aria-hidden)ので先に見る
+      for (const link of await page.locator('main a[target="_blank"]').all()) {
+        await expect(link, href).toHaveAccessibleName(/新しいタブ/);
+      }
       await openNav(page);
-      const links = page.locator('a[target="_blank"]').filter({ visible: true });
+      const links = page.locator('a[target="_blank"]:not(main a)').filter({ visible: true });
       // サイドバーのフッターに Ko-fi と GitHub がある
       expect(await links.count(), href).toBeGreaterThanOrEqual(2);
       for (const link of await links.all()) {
@@ -73,6 +88,24 @@ test.describe("サイト全体", () => {
     // 次の Tab はナビを飛ばして本文の中に進む
     await page.keyboard.press("Tab");
     expect(await page.evaluate(() => !!document.activeElement?.closest("main"))).toBe(true);
+  });
+
+  test("サイドバーのフッターから、このサイトのプライバシーポリシーを同じタブで開ける", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await openNav(page);
+    const link = page.getByRole("link", { name: "プライバシーポリシー" });
+    await expect(link).toHaveAttribute("href", PRIVACY_POLICY_PATH);
+    await expect(link).not.toHaveAttribute("target", /.*/);
+    await link.click();
+    await expect(page).toHaveURL(PRIVACY_POLICY_PATH);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("プライバシーポリシー");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `${SITE_URL}${PRIVACY_POLICY_PATH}`
+    );
+    await expect(page.getByRole("main")).toContainText("送信されることはありません");
   });
 
   test("404ページを表示し、一覧に戻れる", async ({ page }) => {
@@ -102,6 +135,9 @@ test.describe("サイト全体", () => {
       const guide = page.getByRole("complementary", { name: "使い方と用語の解説" });
       await expect(guide.getByRole("heading", { level: 2, name: "使い方" })).toBeVisible();
       await expect(guide.getByRole("heading", { level: 2, name: "用語の解説" })).toBeVisible();
+      const flow = guide.getByRole("list", { name: "処理の流れ" });
+      await expect(flow.getByRole("listitem")).toHaveCount(3);
+      await expect(guide.locator("ol li").nth(3)).toBeVisible();
       await expect(guide.locator("dt").first()).toBeVisible();
     });
   }
@@ -114,7 +150,10 @@ test.describe("配色", () => {
       await page.goto("/jwt-decoder");
 
       const color = (selector: string, property: "color" | "backgroundColor" = "color") =>
-        page.locator(selector).first().evaluate((el, prop) => getComputedStyle(el)[prop], property);
+        page
+          .locator(selector)
+          .first()
+          .evaluate((el, prop) => getComputedStyle(el)[prop], property);
 
       const background = await color("body", "backgroundColor");
       const heading = await color("h1");
@@ -153,11 +192,11 @@ const openAsProduction = async (page: Page, baseURL: string, href: string) => {
 };
 
 test.describe("サイトマップ", () => {
-  test("sitemap.xml にホームと全ツールの URL がある", async ({ request }) => {
+  test("sitemap.xml にホーム・全ツール・プライバシーポリシーの URL がある", async ({ request }) => {
     const response = await request.get("/sitemap.xml");
     expect(response.ok()).toBe(true);
     const xml = await response.text();
-    for (const href of ["", ...tools.map((tool) => tool.href)]) {
+    for (const href of ["", ...tools.map((tool) => tool.href), PRIVACY_POLICY_PATH]) {
       expect(xml).toContain(`<loc>${SITE_URL}${href}</loc>`);
     }
   });
@@ -227,7 +266,7 @@ test.describe("入力が送信されない", () => {
     await page.evaluate(() => (window as unknown as { __gaStub: Promise<unknown> }).__gaStub);
   });
 
-  test("本番以外のホスト名(localhost)では Google Analytics を読み込まない", async ({
+  test("本番以外のホスト名(127.0.0.1)では Google Analytics を読み込まない", async ({
     page,
     externalRequests,
   }) => {

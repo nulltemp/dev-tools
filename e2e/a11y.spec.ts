@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { tools } from "../src/app/tools";
+import { PRIVACY_POLICY_PATH, tools } from "../src/app/tools";
 import { definition, errorAlert, expect, resultBlock, test } from "./fixtures";
 
 // axe-core でページ全体のアクセシビリティの問題(名前のないボタン、コントラスト不足、見出しの順序など)を
@@ -108,6 +108,16 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
     },
   },
   {
+    // ビット幅の選択と、符号付き・符号なしの10進数を含む結果
+    name: "進数変換の2の補数",
+    path: "/base-convert",
+    fill: async (page) => {
+      await page.getByRole("button", { name: "32ビット" }).click();
+      await page.getByLabel("10進数の値").fill("-2");
+      await expect(definition(page, "16進数")).toHaveText("fffffffe");
+    },
+  },
+  {
     name: "JWTデコーダーの結果",
     path: "/jwt-decoder",
     fill: async (page) => {
@@ -124,8 +134,10 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
     name: "カラーコード変換の結果",
     path: "/color",
     fill: async (page) => {
-      await page.getByLabel("変換するカラーコード").fill("#369");
-      await expect(definition(page, "HEX")).toHaveText("#336699");
+      // 色名の行も出る色
+      await page.getByLabel("変換するカラーコード").fill("rebeccapurple");
+      await expect(definition(page, "HEX")).toHaveText("#663399");
+      await expect(definition(page, "色名")).toHaveText("rebeccapurple");
       // 合格と不合格の両方が出る組み合わせ(4.47:1)。利用者が選んだ色で描くサンプル文字は
       // aria-hidden なので axe のコントラストの検査の対象外で、除外しなくても違反にならない
       await page.getByLabel("文字色", { exact: true }).fill("#777777");
@@ -137,10 +149,28 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
     name: "cron式の解説の結果",
     path: "/cron",
     fill: async (page) => {
-      await page.getByLabel("cron式", { exact: true }).fill("*/15 9-18 * * 1-5");
+      await page.getByLabel("cron式(分 時 日 月 曜日)").fill("*/15 9-18 * * 1-5");
       await expect(
         page.getByRole("list", { name: "次の実行日時" }).getByRole("listitem")
       ).toHaveCount(10);
+    },
+  },
+  {
+    name: "URL解析の結果",
+    path: "/url-parse",
+    fill: async (page) => {
+      await page
+        .getByLabel("解析するURL")
+        .fill("https://example.com:8080/path?q=%E3%81%82&a=1#top");
+      await expect(page.getByRole("table", { name: /クエリパラメーター/ })).toBeVisible();
+    },
+  },
+  {
+    name: "命名規則の変換の結果",
+    path: "/case-convert",
+    fill: async (page) => {
+      await page.getByLabel("変換する名前").fill("userId\ncreated_at");
+      await expect(page.getByRole("heading", { name: "変換結果" })).toBeVisible();
     },
   },
   {
@@ -150,6 +180,35 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
       await page.getByLabel("個数").fill("3");
       await page.getByRole("button", { name: "生成", exact: true }).click();
       await expect(resultBlock(page, /生成結果/)).toBeVisible();
+    },
+  },
+  {
+    name: "UUIDの解析結果",
+    path: "/uuid",
+    fill: async (page) => {
+      await page.getByLabel("解析するUUID").fill("017f22e2-79b0-7cc3-98c4-dc0c0c07398f");
+      await expect(definition(page, "Unixミリ秒")).toHaveText("1645557742000");
+    },
+  },
+  {
+    name: "和暦・西暦変換の結果と警告",
+    path: "/wareki",
+    fill: async (page) => {
+      await page.getByLabel("変換する西暦").fill("2019");
+      await page.getByLabel("変換する和暦").fill("平成31年5月1日");
+      await expect(page.locator(".MuiAlert-colorWarning")).toBeVisible();
+      await expect(definition(page, "和暦(5月1日から)")).toHaveText("令和元年");
+    },
+  },
+  {
+    // 文字の一覧の表(見えない文字の枠)・見えない文字の警告・正規化の説明と結果
+    name: "Unicode文字の解析・正規化の結果",
+    path: "/unicode",
+    fill: async (page) => {
+      await page.getByLabel("解析するテキスト").fill("ｶﾞか\u3099\u200b\ufeff😀");
+      await expect(page.getByRole("table", { name: "文字の一覧" })).toBeVisible();
+      await expect(page.locator(".MuiAlert-colorWarning")).toBeVisible();
+      await expect(resultBlock(page, "NFKC(入力と異なる)")).toBeVisible();
     },
   },
   {
@@ -165,7 +224,7 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
 test.describe("アクセシビリティ(axe)", () => {
   // テーマは OS の配色設定に従う(colorSchemeSelector: "media")ので、ライト・ダークの両方で調べる
   for (const colorScheme of ["light", "dark"] as const) {
-    for (const path of ["/", ...tools.map((tool) => tool.href), "/404.html"]) {
+    for (const path of ["/", ...tools.map((tool) => tool.href), PRIVACY_POLICY_PATH, "/404.html"]) {
       test(`${path}(${colorScheme})に axe の違反がない`, async ({ page }) => {
         await page.emulateMedia({ colorScheme });
         await page.goto(path);

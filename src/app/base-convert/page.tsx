@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Paper from "@mui/material/Paper";
@@ -10,12 +9,23 @@ import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
-import CopyButton from "../CopyButton";
+import ResultTable, { type ResultRow } from "../ResultTable";
 import ToolPage from "../ToolPage";
 import { monoInput } from "../inputStyles";
 import { findTool } from "../tools";
 import { toolGuides } from "../toolGuides";
-import { BASE_NAMES, BASES, formatInteger, parseInteger, type Base } from "./baseConvert";
+import {
+  BASE_NAMES,
+  BASES,
+  BIT_WIDTHS,
+  formatBitPattern,
+  formatInteger,
+  parseInteger,
+  readWithBitWidth,
+  type Base,
+  type BitWidth,
+  type FormatOptions,
+} from "./baseConvert";
 
 const { name, description } = findTool("/base-convert");
 
@@ -26,14 +36,52 @@ const PLACEHOLDERS: Record<Base, string> = {
   16: "例: ff または 0xDEAD_BEEF",
 };
 
+type BitWidthChoice = BitWidth | "none";
+
+// 結果の行。ビット幅を選んだときは、2・8・16進数を2の補数のビット列で表し、10進数は符号付き・符号なしの両方を出す
+const resultRows = (
+  value: bigint,
+  bits: BitWidthChoice,
+  options: FormatOptions
+): { ok: true; rows: ResultRow[] } | { ok: false; error: string } => {
+  if (bits === "none") {
+    return {
+      ok: true,
+      rows: BASES.map((b) => ({ label: BASE_NAMES[b], value: formatInteger(value, b, options) })),
+    };
+  }
+  const read = readWithBitWidth(value, bits);
+  if (!read.ok) return read;
+  const pattern = (b: Base) => ({
+    label: BASE_NAMES[b],
+    value: formatBitPattern(read.unsigned, b, bits, options),
+  });
+  return {
+    ok: true,
+    rows: [
+      pattern(2),
+      pattern(8),
+      { label: "10進数(符号付き)", value: read.signed.toString() },
+      { label: "10進数(符号なし)", value: read.unsigned.toString() },
+      pattern(16),
+    ],
+  };
+};
+
 export default function BaseConvertPage() {
   const [input, setInput] = useState("");
   const [base, setBase] = useState<Base>(10);
   const [groupBinary, setGroupBinary] = useState(false);
   const [uppercaseHex, setUppercaseHex] = useState(false);
+  const [bits, setBits] = useState<BitWidthChoice>("none");
+  // 見えるラベルと読み上げる名前をそろえ、選んだ進数も伝える (WCAG 2.5.3, #123)
+  const inputLabel = `${BASE_NAMES[base]}の値`;
 
   // 入力と進数から毎回計算するので、入力を変えると前の結果やエラーは残らない
-  const result = parseInteger(input, base);
+  const parsed = parseInteger(input, base);
+  const result = parsed?.ok
+    ? resultRows(parsed.value, bits, { groupBinary, uppercaseHex })
+    : parsed;
 
   return (
     <ToolPage
@@ -61,17 +109,46 @@ export default function BaseConvertPage() {
             </ToggleButtonGroup>
             <TextField
               fullWidth
-              label={`${BASE_NAMES[base]}の値`}
+              label={inputLabel}
               placeholder={PLACEHOLDERS[base]}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               autoComplete="off"
               slotProps={{
-                htmlInput: { "aria-label": "変換する数値", spellCheck: false },
+                htmlInput: { "aria-label": inputLabel, spellCheck: false },
               }}
               helperText="接頭辞(0x・0b・0o)は選んだ進数と同じものだけ使えます。「_」と空白は桁区切りとして無視します"
               sx={monoInput}
             />
+            <Stack spacing={0.5}>
+              <Typography id="bit-width-label" variant="body2" sx={{ color: "text.secondary" }}>
+                ビット幅(2の補数)
+              </Typography>
+              <ToggleButtonGroup
+                size="small"
+                exclusive
+                color="primary"
+                value={bits}
+                onChange={(_, value: BitWidthChoice | null) => value && setBits(value)}
+                aria-labelledby="bit-width-label"
+                sx={{ alignSelf: "flex-start", flexWrap: "wrap" }}
+              >
+                <ToggleButton value="none" sx={{ px: 2 }}>
+                  なし
+                </ToggleButton>
+                {BIT_WIDTHS.map((b) => (
+                  <ToggleButton key={b} value={b} sx={{ px: 2 }}>
+                    {b}ビット
+                  </ToggleButton>
+                ))}
+              </ToggleButtonGroup>
+              {bits !== "none" && (
+                <Typography variant="body2" sx={{ color: "text.secondary" }}>
+                  負の数は{bits}
+                  ビットの2の補数で2・8・16進数に表し、10進数は符号付き・符号なしの両方で読みます
+                </Typography>
+              )}
+            </Stack>
             <Stack direction="row" sx={{ flexWrap: "wrap", columnGap: 2 }}>
               <FormControlLabel
                 control={
@@ -99,50 +176,7 @@ export default function BaseConvertPage() {
         {result && !result.ok && <Alert severity="error">{result.error}</Alert>}
         {result?.ok && (
           <Paper variant="outlined" sx={{ px: { xs: 2, sm: 2.5 }, py: 1 }}>
-            <Box component="dl" sx={{ m: 0 }}>
-              {BASES.map((b) => {
-                const text = formatInteger(result.value, b, { groupBinary, uppercaseHex });
-                return (
-                  <Box
-                    key={b}
-                    sx={{
-                      display: "grid",
-                      gridTemplateColumns: { xs: "1fr auto", sm: "6rem 1fr auto" },
-                      alignItems: "center",
-                      columnGap: 2,
-                      rowGap: 0.25,
-                      py: 1,
-                      borderBottom: 1,
-                      borderColor: "divider",
-                      "&:last-of-type": { borderBottom: 0 },
-                    }}
-                  >
-                    <Typography
-                      component="dt"
-                      variant="body2"
-                      sx={{ color: "text.secondary", gridColumn: { xs: "1 / -1", sm: "auto" } }}
-                    >
-                      {BASE_NAMES[b]}
-                    </Typography>
-                    <Box
-                      component="dd"
-                      sx={{
-                        m: 0,
-                        fontFamily: "var(--font-mono)",
-                        fontSize: "0.875rem",
-                        overflowWrap: "anywhere",
-                        minWidth: 0,
-                      }}
-                    >
-                      {text}
-                    </Box>
-                    <Box component="dd" sx={{ m: 0, display: "flex", alignItems: "center" }}>
-                      <CopyButton text={text} label={`${BASE_NAMES[b]}をコピー`} />
-                    </Box>
-                  </Box>
-                );
-              })}
-            </Box>
+            <ResultTable rows={result.rows} />
           </Paper>
         )}
       </Stack>

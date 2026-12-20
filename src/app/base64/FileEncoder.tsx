@@ -109,11 +109,7 @@ export default function FileEncoder({ urlSafe }: { urlSafe: boolean }) {
             {encoded.type ? `、${encoded.type}` : ""})
           </Typography>
           <CodeBlock title="ファイルのBase64" text={base64} copyLabel="ファイルのBase64をコピー" />
-          <CodeBlock
-            title="data URL"
-            text={encoded.dataUrl}
-            copyLabel="data URLをコピー"
-          />
+          <CodeBlock title="data URL" text={encoded.dataUrl} copyLabel="data URLをコピー" />
         </>
       )}
     </Stack>

@@ -73,7 +73,9 @@ describe("toZenkaku", () => {
 
 describe("往復", () => {
   it("ASCII の印字可能文字はすべて往復で元に戻る", () => {
-    const ascii = Array.from({ length: 0x7f - 0x20 }, (_, i) => String.fromCharCode(0x20 + i)).join("");
+    const ascii = Array.from({ length: 0x7f - 0x20 }, (_, i) => String.fromCharCode(0x20 + i)).join(
+      ""
+    );
     const full = toZenkaku(ascii, ALL);
     expect([...full].every((c) => c === "\u3000" || (c >= "\uff01" && c <= "\uff5e"))).toBe(true);
     expect(toHankaku(full, ALL)).toBe(ascii);

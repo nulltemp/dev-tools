@@ -39,8 +39,7 @@ type Source = "text" | "file";
 const MAX_FILE_SIZE = 200 * 1024 * 1024;
 
 type LoadedFile =
-  | { name: string; size: number; bytes: Uint8Array<ArrayBuffer> }
-  | { name: string; error: string };
+  { name: string; size: number; bytes: Uint8Array<ArrayBuffer> } | { name: string; error: string };
 
 interface Computed {
   data: HashInput;

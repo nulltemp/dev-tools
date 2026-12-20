@@ -19,6 +19,8 @@ import { describeCron, MAX_SEARCH_YEARS, nextRuns, parseCron } from "./cron";
 const { name, description } = findTool("/cron");
 
 const RUN_COUNT = 10;
+// 見えるラベルと読み上げる名前をそろえ、フィールドの順も伝える (WCAG 2.5.3, #130)
+const INPUT_LABEL = "cron式(分 時 日 月 曜日)";
 
 type ZoneChoice = "Asia/Tokyo" | "UTC" | "local";
 
@@ -56,7 +58,7 @@ export default function CronPage() {
           <Stack spacing={2}>
             <TextField
               fullWidth
-              label="cron式(分 時 日 月 曜日)"
+              label={INPUT_LABEL}
               placeholder="例: */15 9-18 * * 1-5 または @daily"
               value={input}
               onChange={(e) => {
@@ -64,7 +66,7 @@ export default function CronPage() {
                 setNow(Date.now());
               }}
               autoComplete="off"
-              slotProps={{ htmlInput: { "aria-label": "cron式", spellCheck: false } }}
+              slotProps={{ htmlInput: { "aria-label": INPUT_LABEL, spellCheck: false } }}
               sx={monoInput}
             />
             <Stack spacing={0.5}>
@@ -112,7 +114,10 @@ export default function CronPage() {
                   <CopyButton text={meaning} label="意味をコピー" />
                 </Stack>
                 {result.schedule.expression !== input.trim() && (
-                  <Typography variant="body2" sx={{ color: "text.secondary", fontFamily: "var(--font-mono)" }}>
+                  <Typography
+                    variant="body2"
+                    sx={{ color: "text.secondary", fontFamily: "var(--font-mono)" }}
+                  >
                     = {result.schedule.expression}
                   </Typography>
                 )}
@@ -127,7 +132,8 @@ export default function CronPage() {
                 </Typography>
                 {runs.length === 0 ? (
                   <Alert severity="info">
-                    {MAX_SEARCH_YEARS}年以内に実行される日時がありません(2月30日のような存在しない日を指定している可能性があります)
+                    {MAX_SEARCH_YEARS}
+                    年以内に実行される日時がありません(2月30日のような存在しない日を指定している可能性があります)
                   </Alert>
                 ) : (
                   <Box

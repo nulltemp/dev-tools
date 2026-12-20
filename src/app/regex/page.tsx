@@ -98,7 +98,9 @@ export default function RegexPage() {
             input: {
               startAdornment: <Typography sx={{ color: "text.secondary", mr: 0.5 }}>/</Typography>,
               endAdornment: (
-                <Typography sx={{ color: "text.secondary", ml: 0.5, fontFamily: "var(--font-mono)" }}>
+                <Typography
+                  sx={{ color: "text.secondary", ml: 0.5, fontFamily: "var(--font-mono)" }}
+                >
                   /{normalizeFlags(flags)}
                 </Typography>
               ),
@@ -201,7 +203,12 @@ function Highlighted({
 }) {
   const segments = splitByMatches(text, matches);
   return (
-    <Paper component="section" variant="outlined" sx={{ overflow: "hidden" }} aria-label="一致した箇所">
+    <Paper
+      component="section"
+      variant="outlined"
+      sx={{ overflow: "hidden" }}
+      aria-label="一致した箇所"
+    >
       <SectionHeader title="一致した箇所">
         <Typography variant="body2" role="status" sx={{ color: "text.secondary" }}>
           {matches.length === 0
@@ -256,7 +263,12 @@ const showValue = (value: string | undefined) =>
 
 function MatchList({ matches }: { matches: RegexMatch[] }) {
   return (
-    <Paper component="section" variant="outlined" sx={{ overflow: "hidden" }} aria-label="一致の一覧">
+    <Paper
+      component="section"
+      variant="outlined"
+      sx={{ overflow: "hidden" }}
+      aria-label="一致の一覧"
+    >
       <SectionHeader title="一致の一覧" />
       <Box component="ol" sx={{ m: 0, p: 0, listStyle: "none", maxHeight: 600, overflow: "auto" }}>
         {matches.map((m, i) => (
@@ -278,7 +290,16 @@ function MatchList({ matches }: { matches: RegexMatch[] }) {
             </Typography>
             <div>{JSON.stringify(m.text)}</div>
             {m.groups.length > 0 && (
-              <Box component="dl" sx={{ m: 0, mt: 0.5, display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 2 }}>
+              <Box
+                component="dl"
+                sx={{
+                  m: 0,
+                  mt: 0.5,
+                  display: "grid",
+                  gridTemplateColumns: "auto 1fr",
+                  columnGap: 2,
+                }}
+              >
                 {m.groups.map((g) => (
                   <Box key={g.label} sx={{ display: "contents" }}>
                     <Box component="dt" sx={{ color: "text.secondary" }}>

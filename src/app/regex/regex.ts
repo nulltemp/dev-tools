@@ -70,7 +70,8 @@ export const flagsError = (flags: string): string | undefined => {
   const unknown = [...flags].filter((f) => !known.has(f));
   if (unknown.length > 0) return `使えないフラグがあります(${[...new Set(unknown)].join("")})。`;
   const duplicated = [...flags].filter((f, i) => flags.indexOf(f) !== i);
-  if (duplicated.length > 0) return `フラグが重複しています(${[...new Set(duplicated)].join("")})。`;
+  if (duplicated.length > 0)
+    return `フラグが重複しています(${[...new Set(duplicated)].join("")})。`;
   if (flags.includes("u") && flags.includes("v")) return "u と v のフラグは同時に使えません。";
   return undefined;
 };
@@ -137,7 +138,8 @@ export const runRegex = ({ pattern, flags, text, replacement }: RegexInput): Reg
   return {
     matches,
     truncated,
-    replaced: replacement === undefined ? undefined : replaceText(compiled.regex, text, replacement),
+    replaced:
+      replacement === undefined ? undefined : replaceText(compiled.regex, text, replacement),
   };
 };
 

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import sitemap from "./sitemap";
-import { SITE_URL, tools } from "./tools";
+import { PRIVACY_POLICY_PATH, SITE_URL, tools } from "./tools";
 
 describe("sitemap", () => {
-  it("ホームと全ツールの URL を含む", () => {
+  it("ホーム・全ツール・プライバシーポリシーの URL を含む", () => {
     expect(sitemap().map((entry) => entry.url)).toEqual([
       SITE_URL,
       ...tools.map((tool) => `${SITE_URL}${tool.href}`),
+      `${SITE_URL}${PRIVACY_POLICY_PATH}`,
     ]);
   });
 

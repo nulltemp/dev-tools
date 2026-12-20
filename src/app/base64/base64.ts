@@ -1,3 +1,4 @@
+import { quoteChar } from "../unicode/unicode";
 // UTF-8 以外の日本語の文字コードで読んだ結果
 export type LegacyText = { encoding: LegacyEncoding; text: string };
 export type LegacyEncoding = "Shift_JIS" | "EUC-JP";
@@ -30,8 +31,7 @@ const LEGACY_ENCODINGS: { encoding: LegacyEncoding; label: string }[] = [
 
 // 半角カタカナ(U+FF61〜U+FF9F)の数。EUC-JP の「あ」(A4 A2)は Shift_JIS としても
 // 半角カタカナ2文字「､｢」として読めてしまうので、少ないほうをもっともらしいとみなす
-const countHalfwidthKana = (text: string): number =>
-  (text.match(/[\uff61-\uff9f]/g) ?? []).length;
+const countHalfwidthKana = (text: string): number => (text.match(/[\uff61-\uff9f]/g) ?? []).length;
 
 // UTF-8 として読めないバイト列を Shift_JIS・EUC-JP として読んでみる。
 // どちらの文字コードでも、たまたま読めてしまうバイナリは多いので、
@@ -89,11 +89,12 @@ export const decodeBase64 = (input: string): DecodeBase64Result => {
   normalized = normalized.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
 
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(normalized)) {
-    const invalid = normalized.match(/[^A-Za-z0-9+/=]/)?.[0];
+    // u フラグで探し、絵文字など BMP の外の文字をサロゲートの片割れでなく 1 文字として示す
+    const invalid = normalized.match(/[^A-Za-z0-9+/=]/u)?.[0];
     return {
       ok: false,
       error: invalid
-        ? `Base64で使えない文字「${invalid}」が含まれています`
+        ? `Base64で使えない文字${quoteChar(invalid)}が含まれています`
         : "「=」は末尾にだけ置けます",
     };
   }
@@ -116,7 +117,8 @@ export const decodeBase64 = (input: string): DecodeBase64Result => {
   } catch {
     return {
       ok: false,
-      error: "デコード結果がUTF-8のテキストではありません(画像などのバイナリデータの可能性があります)",
+      error:
+        "デコード結果がUTF-8のテキストではありません(画像などのバイナリデータの可能性があります)",
       bytes,
       legacyTexts: decodeLegacyText(bytes, mimeType),
       ...(mimeType && { mimeType }),
@@ -130,7 +132,10 @@ const SIGNATURES: { mime: string; bytes: (number | null)[] }[] = [
   { mime: "image/jpeg", bytes: [0xff, 0xd8, 0xff] },
   { mime: "image/gif", bytes: [0x47, 0x49, 0x46, 0x38] },
   // RIFF????WEBP
-  { mime: "image/webp", bytes: [0x52, 0x49, 0x46, 0x46, null, null, null, null, 0x57, 0x45, 0x42, 0x50] },
+  {
+    mime: "image/webp",
+    bytes: [0x52, 0x49, 0x46, 0x46, null, null, null, null, 0x57, 0x45, 0x42, 0x50],
+  },
   { mime: "application/pdf", bytes: [0x25, 0x50, 0x44, 0x46, 0x2d] },
   { mime: "application/zip", bytes: [0x50, 0x4b, 0x03, 0x04] },
 ];
@@ -171,4 +176,5 @@ export const downloadFileName = (mimeType: string | undefined): string =>
 
 // <img> でプレビューしてよい MIME か(img 要素の SVG はスクリプトを実行しない)
 export const isPreviewableImage = (mimeType: string | undefined): boolean =>
-  !!mimeType && /^image\/(png|jpeg|gif|webp|svg\+xml|bmp|avif|x-icon|vnd\.microsoft\.icon)$/.test(mimeType);
+  !!mimeType &&
+  /^image\/(png|jpeg|gif|webp|svg\+xml|bmp|avif|x-icon|vnd\.microsoft\.icon)$/.test(mimeType);

@@ -3,7 +3,7 @@ import { test as base, expect, type Page } from "@playwright/test";
 export { expect };
 
 // 各テストで共通にすること:
-// - テスト対象(localhost)以外への通信は止めて記録する。CI から Google Analytics に計測が送られるのを防ぎ、
+// - テスト対象(npm run start のオリジン)以外への通信は止めて記録する。CI から Google Analytics に計測が送られるのを防ぎ、
 //   「入力は送信されません」の確認にも使う
 // - ページ内の JavaScript エラーや CSP 違反があればテストを失敗させる
 // フィクスチャの第2引数は Playwright の慣例では use だが、React の use() と誤認されないよう run と呼ぶ

@@ -65,15 +65,17 @@ describe("parseTimestamp", () => {
     });
   });
 
-  it.each([["空文字", ""], ["文字", "abc"], ["指数表記", "1e9"], ["カンマ区切り", "1,700"]])(
-    "%sはエラーを返す",
-    (_, input) => {
-      expect(parseTimestamp(input)).toEqual({
-        ok: false,
-        error: "数値(例: 1700000000)を入力してください",
-      });
-    }
-  );
+  it.each([
+    ["空文字", ""],
+    ["文字", "abc"],
+    ["指数表記", "1e9"],
+    ["カンマ区切り", "1,700"],
+  ])("%sはエラーを返す", (_, input) => {
+    expect(parseTimestamp(input)).toEqual({
+      ok: false,
+      error: "数値(例: 1700000000)を入力してください",
+    });
+  });
 
   it("Date で表せる上限ちょうどは受け付け、それを超えるとエラー", () => {
     expect(parseTimestamp("8640000000000000", "milliseconds").ok).toBe(true);
@@ -94,15 +96,11 @@ describe("formatDateTime / formatIso / formatOffset", () => {
   });
 
   it("0時を24時と表示しない", () => {
-    expect(formatDateTime(new Date(Date.UTC(2026, 0, 1, 15)), TOKYO)).toBe(
-      "2026-01-02 00:00:00"
-    );
+    expect(formatDateTime(new Date(Date.UTC(2026, 0, 1, 15)), TOKYO)).toBe("2026-01-02 00:00:00");
   });
 
   it("ミリ秒があるときだけ表示する", () => {
-    expect(formatDateTime(new Date(1700000000123), UTC)).toBe(
-      "2023-11-14 22:13:20.123"
-    );
+    expect(formatDateTime(new Date(1700000000123), UTC)).toBe("2023-11-14 22:13:20.123");
   });
 
   it("ISO 8601 形式で、UTC は Z を付ける", () => {
@@ -161,9 +159,21 @@ describe("parseDateTime", () => {
   });
 
   it.each([
-    ["Python の isoformat(マイクロ秒)", "2026-11-17T12:00:00.123456+00:00", Date.UTC(2026, 10, 17, 12, 0, 0, 123)],
-    ["Go の RFC3339Nano(ナノ秒)", "2026-11-17T12:00:00.123456789Z", Date.UTC(2026, 10, 17, 12, 0, 0, 123)],
-    ["PostgreSQL の timestamptz(時だけのオフセット)", "2026-11-17 12:00:00.123456+09", Date.UTC(2026, 10, 17, 3, 0, 0, 123)],
+    [
+      "Python の isoformat(マイクロ秒)",
+      "2026-11-17T12:00:00.123456+00:00",
+      Date.UTC(2026, 10, 17, 12, 0, 0, 123),
+    ],
+    [
+      "Go の RFC3339Nano(ナノ秒)",
+      "2026-11-17T12:00:00.123456789Z",
+      Date.UTC(2026, 10, 17, 12, 0, 0, 123),
+    ],
+    [
+      "PostgreSQL の timestamptz(時だけのオフセット)",
+      "2026-11-17 12:00:00.123456+09",
+      Date.UTC(2026, 10, 17, 3, 0, 0, 123),
+    ],
     ["時だけの負のオフセット", "2026-11-17T12:00-05", Date.UTC(2026, 10, 17, 17)],
     ["コロンなしのオフセット", "2026-11-17T12:00+0930", Date.UTC(2026, 10, 17, 2, 30)],
   ])("%s を読める(ミリ秒未満は切り捨て)", (_, input, ms) => {
@@ -244,13 +254,14 @@ describe("parseDateTime", () => {
     expect(parseDateTime("2028-02-29", UTC).ok).toBe(true);
   });
 
-  it.each([["空文字", ""], ["文字", "明日"], ["年が2桁", "26-11-17"]])(
-    "%sは形式エラーを返す",
-    (_, input) => {
-      expect(parseDateTime(input, TOKYO)).toEqual({
-        ok: false,
-        error: "日時は「2026-11-17 12:34:56」の形式で入力してください",
-      });
-    }
-  );
+  it.each([
+    ["空文字", ""],
+    ["文字", "明日"],
+    ["年が2桁", "26-11-17"],
+  ])("%sは形式エラーを返す", (_, input) => {
+    expect(parseDateTime(input, TOKYO)).toEqual({
+      ok: false,
+      error: "日時は「2026-11-17 12:34:56」の形式で入力してください",
+    });
+  });
 });
