@@ -838,6 +838,10 @@ test.describe("全角・半角変換", () => {
     await page.getByLabel("全角→半角に変換するテキスト").fill("ＡＢＣ１２３！　ガパ￥");
     const result = resultBlock(page, "変換結果").locator("pre");
     await expect(result).toHaveText("ABC123! ｶﾞﾊﾟ￥");
+    // 濁点が分かれた(NFD の)カタカナは半角にし、ひらがなは濁点ごとそのまま残す (#128)
+    await page.getByLabel("全角→半角に変換するテキスト").fill("ガ_が.pdf".normalize("NFD"));
+    await expect(result).toHaveText("ｶﾞ_が.pdf".normalize("NFD"));
+    await page.getByLabel("全角→半角に変換するテキスト").fill("ＡＢＣ１２３！　ガパ￥");
 
     await page.getByLabel("カタカナ").uncheck();
     await expect(result).toHaveText("ABC123! ガパ￥");
