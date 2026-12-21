@@ -159,7 +159,11 @@ export default function UnicodePage() {
                 ? `入力は ${sameForms.join("・")} で正規化済みです(正規化しても変わりません)。`
                 : "入力は NFC・NFD・NFKC・NFKD のどれで正規化しても変わります。"}
             </Typography>
-            {normalization.nfcReason && <Alert severity="info">{normalization.nfcReason}</Alert>}
+            {normalization.nfcReasons.map((reason) => (
+              <Alert key={reason} severity="info">
+                {reason}
+              </Alert>
+            ))}
             {normalization.compatChars.length > 0 && (
               <Alert severity="info">
                 NFKC・NFKD
