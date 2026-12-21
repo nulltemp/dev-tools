@@ -205,34 +205,65 @@ const MAX_COMPAT_EXAMPLES = 10;
 
 export interface NormalizationResult {
   results: NormalizedText[];
-  /** NFC と違うときの理由。同じなら null */
-  nfcReason: string | null;
+  /** NFC と違うときの理由(見つかったものすべて、NFC_REASONS の順)。同じなら空 */
+  nfcReasons: string[];
   /** NFKC で別の文字になる互換文字(重複なし、出てきた順、最大 MAX_COMPAT_EXAMPLES 個) */
   compatChars: string[];
 }
+
+const NFC_REASONS = {
+  dakuten:
+    "濁点・半濁点が分かれた文字(「か」+ 結合用濁点 U+3099 など)が含まれます。macOS のファイル名などで起き、見た目が同じでも比較・検索で一致しません。",
+  combining:
+    "結合文字(アクセント記号など)が分かれた文字が含まれます。NFC では1文字にまとめられます。",
+  replaced: "NFC で別の文字に置き換わる文字(オングストローム記号 Å U+212B など)が含まれます。",
+} as const;
+
+/**
+ * NFC で前の文字とまとまりうる文字: 結合文字(\p{M}、異体字セレクタも含む)と、
+ * 前の字母・音節と合成されるハングルの中声・終声の字母
+ */
+const JOINS_PREVIOUS = /^[\p{M}\u1160-\u11ff\ud7b0-\ud7ff]$/u;
+
+/**
+ * NFC と違う理由を、ベース文字とそれに続く結合文字のまとまりごとに決める (#122)。
+ * 文字列全体に結合文字があるかでは決めない: 絵文字に付く異体字セレクタ U+FE0F も
+ * \p{M} なので、ほかの文字の置き換え(U+212B → U+00C5)が理由として出なくなる。
+ * NFC で変わらないまとまり(絵文字 + U+FE0F、単独の結合用濁点など)は理由にしない。
+ * 1文字だけで NFC が変わるコードポイントがあれば「置き換わる」、置き換えたあとも
+ * まとまりが合成・並べ替えで変わるなら、U+3099/U+309A を含めば濁点、ほかは結合文字。
+ */
+const findNfcReasons = (text: string): string[] => {
+  const clusters: string[] = [];
+  for (const char of text) {
+    if (clusters.length > 0 && JOINS_PREVIOUS.test(char)) clusters[clusters.length - 1] += char;
+    else clusters.push(char);
+  }
+  const found = new Set<keyof typeof NFC_REASONS>();
+  for (const cluster of clusters) {
+    if (cluster.normalize("NFC") === cluster) continue;
+    const chars = [...cluster];
+    if (chars.some((c) => c.normalize("NFC") !== c)) found.add("replaced");
+    const replaced = chars.map((c) => c.normalize("NFC")).join("");
+    if (replaced.normalize("NFC") !== replaced) {
+      found.add(/[\u3099\u309a]/.test(cluster) ? "dakuten" : "combining");
+    }
+  }
+  return (Object.keys(NFC_REASONS) as (keyof typeof NFC_REASONS)[])
+    .filter((key) => found.has(key))
+    .map((key) => NFC_REASONS[key]);
+};
 
 export const normalizeAll = (text: string): NormalizationResult => {
   const results = FORMS.map((form) => {
     const normalized = text.normalize(form);
     return { form, text: normalized, same: normalized === text };
   });
-  let nfcReason: string | null = null;
-  if (text.normalize("NFC") !== text) {
-    if (/[゙゚]/.test(text)) {
-      nfcReason =
-        "濁点・半濁点が分かれた文字(「か」+ 結合用濁点 U+3099 など)が含まれます。macOS のファイル名などで起き、見た目が同じでも比較・検索で一致しません。";
-    } else if (/\p{M}/u.test(text)) {
-      nfcReason =
-        "結合文字(アクセント記号など)が分かれた文字が含まれます。NFC では1文字にまとめられます。";
-    } else {
-      nfcReason =
-        "NFC で別の文字に置き換わる文字(オングストローム記号 Å U+212B など)が含まれます。";
-    }
-  }
+  const nfcReasons = results[0].same ? [] : findNfcReasons(text);
   const compatChars: string[] = [];
   for (const char of new Set(text)) {
     if (compatChars.length >= MAX_COMPAT_EXAMPLES) break;
     if (char.normalize("NFKC") !== char.normalize("NFC")) compatChars.push(char);
   }
-  return { results, nfcReason, compatChars };
+  return { results, nfcReasons, compatChars };
 };

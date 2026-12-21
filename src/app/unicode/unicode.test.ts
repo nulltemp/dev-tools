@@ -152,27 +152,64 @@ describe("analyze", () => {
 
 describe("normalizeAll", () => {
   it("NFC・NFD・NFKC・NFKD に変換し、入力と同じかを示す", () => {
-    const { results, nfcReason, compatChars } = normalizeAll("が");
+    const { results, nfcReasons, compatChars } = normalizeAll("が");
     expect(results.map((r) => [r.form, r.text, r.same])).toEqual([
       ["NFC", "が", true],
       ["NFD", "が", false],
       ["NFKC", "が", true],
       ["NFKD", "が", false],
     ]);
-    expect(nfcReason).toBeNull();
+    expect(nfcReasons).toEqual([]);
     expect(compatChars).toEqual([]);
   });
 
   it("濁点が分かれた文字なら理由に濁点を挙げる", () => {
-    const { results, nfcReason } = normalizeAll("が");
+    const { results, nfcReasons } = normalizeAll("が");
     expect(results.find((r) => r.form === "NFC")?.text).toBe("が");
     expect(results.find((r) => r.form === "NFD")?.same).toBe(true);
-    expect(nfcReason).toContain("濁点");
+    expect(nfcReasons).toHaveLength(1);
+    expect(nfcReasons[0]).toContain("濁点");
   });
 
   it("その他の結合文字・置き換わる文字にも理由を付ける", () => {
-    expect(normalizeAll("é").nfcReason).toContain("結合文字");
-    expect(normalizeAll("Å").nfcReason).toContain("U+212B");
+    expect(normalizeAll("e\u0301").nfcReasons).toEqual([expect.stringContaining("結合文字")]);
+    expect(normalizeAll("\u212b").nfcReasons).toEqual([expect.stringContaining("U+212B")]);
+  });
+
+  // #122: 理由は文字列全体でなく、NFC で実際に変わるまとまりから決める
+  it("絵文字の異体字セレクタがあっても、実際に置き換わる文字を理由にする", () => {
+    const { results, nfcReasons } = normalizeAll("\u2764\ufe0f \u212b");
+    expect(results[0].text).toBe("\u2764\ufe0f \u00c5");
+    expect(nfcReasons).toEqual([expect.stringContaining("U+212B")]);
+  });
+
+  it("単独の結合用濁点は NFC で変わらないので理由にしない", () => {
+    expect(normalizeAll("\u3099\u212b").nfcReasons).toEqual([expect.stringContaining("U+212B")]);
+    expect(normalizeAll("\u3099\u2764\ufe0f").nfcReasons).toEqual([]);
+  });
+
+  it("見つかった理由をすべて挙げる", () => {
+    const reasons = normalizeAll("\u304b\u3099 e\u0301 \u212b \u2764\ufe0f").nfcReasons;
+    expect(reasons).toHaveLength(3);
+    expect(reasons[0]).toContain("濁点");
+    expect(reasons[1]).toContain("結合文字");
+    expect(reasons[2]).toContain("U+212B");
+  });
+
+  it("結合文字の並べ替えやハングルの字母の合成も結合文字の理由にする", () => {
+    // 下に付く U+0323 は上に付く U+0301 より前に並べ替えられる
+    expect(normalizeAll("a\u0301\u0323").nfcReasons).toEqual([expect.stringContaining("結合文字")]);
+    expect(normalizeAll("\u1100\u1161\u11a8").nfcReasons).toEqual([
+      expect.stringContaining("結合文字"),
+    ]);
+  });
+
+  it("置き換わった文字がさらに結合文字とまとまるときは両方を挙げる", () => {
+    // U+0340 は U+0300 に置き換わり、さらに e と合成されて è になる
+    const reasons = normalizeAll("e\u0340").nfcReasons;
+    expect(reasons).toHaveLength(2);
+    expect(reasons[0]).toContain("結合文字");
+    expect(reasons[1]).toContain("U+212B");
   });
 
   it("NFKC で変わる互換文字を重複なしで挙げる", () => {
