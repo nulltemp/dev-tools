@@ -16,13 +16,17 @@ import {
   formatEraYear,
   formatEraYearShort,
   formatIsoDate,
+  formatIsoMonth,
   formatSeirekiDate,
+  formatSeirekiMonth,
   formatWarekiDate,
   formatWarekiDateShort,
+  monthToWareki,
   parseSeireki,
   parseWareki,
   warekiToSeireki,
   weekdayOf,
+  type YearMonth,
   yearToWareki,
   type YmdDate,
 } from "./wareki";
@@ -31,7 +35,7 @@ const { name, description } = findTool("/wareki");
 
 type Converted = { rows: ResultRow[]; warning?: string; note?: string } | { error: string };
 
-// 改元のあった年の、それぞれの元号の期間(「5月1日から」など)
+// 改元のあった年(月)の、それぞれの元号の期間(「5月1日から」など)
 const rangeOf = ({ from, to }: EraYear) =>
   from ? `${from.month}月${from.day}日から` : to ? `${to.month}月${to.day}日まで` : "";
 
@@ -44,6 +48,26 @@ const yearRows = (eraYears: EraYear[]): ResultRow[] =>
       { label: `略記${suffix}`, value: formatEraYearShort(eraYear.era, eraYear.year) },
     ];
   });
+
+// 日のない年月。改元のあった月は両方の元号を並べる
+const monthRows = (month: YearMonth, eraYears: EraYear[]): ResultRow[] => [
+  { label: "西暦", value: formatSeirekiMonth(month) },
+  { label: "ISO 8601", value: formatIsoMonth(month) },
+  ...eraYears.flatMap((eraYear) => {
+    const range = rangeOf(eraYear);
+    const suffix = range && `(${range})`;
+    return [
+      {
+        label: `和暦${suffix}`,
+        value: `${formatEraYear(eraYear.era, eraYear.year)}${month.month}月`,
+      },
+      {
+        label: `略記${suffix}`,
+        value: `${formatEraYearShort(eraYear.era, eraYear.year)}.${month.month}`,
+      },
+    ];
+  }),
+];
 
 // 改元のあった年なら、いつ改元されたかを添える
 const changeNote = (year: number, eraYears: EraYear[]) => {
@@ -70,6 +94,15 @@ const convertSeireki = (input: string): Converted => {
     if (!result.ok) return { error: result.error };
     return { rows: yearRows(result.value), note: changeNote(year, result.value) };
   }
+  if (!("day" in parsed.value)) {
+    const month = parsed.value;
+    const result = monthToWareki(month);
+    if (!result.ok) return { error: result.error };
+    return {
+      rows: monthRows(month, result.value).filter((row) => row.label !== "西暦"),
+      note: changeNote(month.year, result.value),
+    };
+  }
   const date = parsed.value;
   const result = dateToWareki(date);
   if (!result.ok) return { error: result.error };
@@ -81,10 +114,20 @@ const convertWareki = (input: string): Converted => {
   if (!parsed.ok) return { error: parsed.error };
   const result = warekiToSeireki(parsed.value);
   if (!result.ok) return { error: result.error };
-  const { year, date } = result.value;
+  const { year, month, date } = result.value;
   if (date) {
     // 和暦の欄は、元号の期間の外の入力(平成31年5月1日など)でもその日の本当の和暦になる
     return { rows: dateRows(date), warning: result.warning };
+  }
+  if (month) {
+    // 年月日と同じく、和暦の欄はその月の本当の和暦
+    const eraYears = monthToWareki(month);
+    if (!eraYears.ok) return { error: eraYears.error };
+    return {
+      rows: monthRows(month, eraYears.value),
+      warning: result.warning,
+      note: changeNote(year, eraYears.value),
+    };
   }
   const eraYears = yearToWareki(year);
   const rows: ResultRow[] = [{ label: "西暦", value: `${year}年` }];
@@ -161,7 +204,7 @@ export default function WarekiPage() {
         <ConverterSection
           title="西暦 → 和暦"
           label="変換する西暦"
-          placeholder="例: 2019、2019-05-01、2019年5月1日"
+          placeholder="例: 2019、2019年5月、2019-05-01"
           value={seirekiInput}
           onChange={setSeirekiInput}
           converted={seirekiResult}
@@ -169,7 +212,7 @@ export default function WarekiPage() {
         <ConverterSection
           title="和暦 → 西暦"
           label="変換する和暦"
-          placeholder="例: 令和7年、R7、平成31年4月30日、H31.4.30"
+          placeholder="例: 令和7年、R7、平成31年4月、H31.4.30"
           value={warekiInput}
           onChange={setWarekiInput}
           converted={warekiResult}
