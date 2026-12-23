@@ -9,6 +9,7 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import CodeBlock from "../CodeBlock";
+import StatusMessage, { useStatusMessage } from "../StatusMessage";
 import ToolPage from "../ToolPage";
 import { monoInput } from "../inputStyles";
 import { findTool } from "../tools";
@@ -30,22 +31,27 @@ export default function JsonFormatterPage() {
   const [indent, setIndent] = useState<IndentKey>("2");
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [status, announce] = useStatusMessage();
 
-  const show = (outcome: FormatJsonResult, title: string) => {
+  // 失敗は Alert(role="alert")が読み上げられるので、成功だけ伝える
+  const show = (outcome: FormatJsonResult, title: string, done: string) => {
     setResult(
       outcome.ok ? { title, copyLabel: `${title}をコピー`, text: outcome.formatted } : null
     );
     setError(outcome.ok ? null : outcome.error);
+    announce(outcome.ok ? done : "");
   };
 
-  const handleFormat = (value: IndentKey = indent) => show(formatJson(input, value), "整形結果");
-  const handleMinify = () => show(minifyJson(input), "圧縮結果");
+  const handleFormat = (value: IndentKey = indent) =>
+    show(formatJson(input, value), "整形結果", "整形しました");
+  const handleMinify = () => show(minifyJson(input), "圧縮結果", "圧縮しました");
 
   // 入力と食い違った古い結果やエラーを表示し続けないよう、入力が変わったら消す
   const handleInputChange = (value: string) => {
     setInput(value);
     setResult(null);
     setError(null);
+    announce("");
   };
 
   // 整形結果を表示中なら、選び直したインデント幅で整形し直す
@@ -113,6 +119,7 @@ export default function JsonFormatterPage() {
           <CodeBlock title={result.title} text={result.text} copyLabel={result.copyLabel} />
         )}
       </Stack>
+      <StatusMessage status={status} />
     </ToolPage>
   );
 }

@@ -10,6 +10,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import CodeBlock from "../CodeBlock";
+import StatusMessage, { useStatusMessage } from "../StatusMessage";
 import ToolPage from "../ToolPage";
 import { findTool } from "../tools";
 import { toolGuides } from "../toolGuides";
@@ -43,6 +44,7 @@ export default function PasswordPage() {
   const [excludeAmbiguous, setExcludeAmbiguous] = useState(false);
   const [requireEach, setRequireEach] = useState(true);
   const [passwords, setPasswords] = useState<string[]>([]);
+  const [status, announce] = useStatusMessage();
 
   const length = clampInt(lengthInput, MIN_LENGTH, MAX_LENGTH, DEFAULT_LENGTH);
   const options: PasswordOptions = { length, kinds, excludeAmbiguous, requireEach };
@@ -52,6 +54,7 @@ export default function PasswordPage() {
   const update = (apply: () => void) => {
     apply();
     setPasswords([]);
+    announce("");
   };
 
   const toggleKind = (kind: CharKind, checked: boolean) =>
@@ -62,6 +65,7 @@ export default function PasswordPage() {
     setLengthInput(String(length));
     setCountInput(String(count));
     setPasswords(generatePasswords(options, count));
+    announce(`${count}件生成しました`);
   };
 
   return (
@@ -160,6 +164,7 @@ export default function PasswordPage() {
           />
         )}
       </Stack>
+      <StatusMessage status={status} />
     </ToolPage>
   );
 }

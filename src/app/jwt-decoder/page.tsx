@@ -7,6 +7,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import CodeBlock from "../CodeBlock";
+import StatusMessage, { useStatusMessage } from "../StatusMessage";
 import ToolPage from "../ToolPage";
 import { monoInput } from "../inputStyles";
 import { findTool } from "../tools";
@@ -62,12 +63,14 @@ export default function JwtDecoderPage() {
   const [input, setInput] = useState("");
   const [decoded, setDecoded] = useState<DecodedView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [status, announce] = useStatusMessage();
 
   const handleDecode = () => {
     const result = decodeJwt(input);
     if (!result.ok) {
       setDecoded(null);
       setError(result.error);
+      announce("");
       return;
     }
 
@@ -79,6 +82,7 @@ export default function JwtDecoderPage() {
       timeNotes: toTimeNotes(result.decoded),
     });
     setError(null);
+    announce("デコードしました");
   };
 
   // 入力と食い違った古い結果やエラーを表示し続けないよう、入力が変わったら消す
@@ -86,6 +90,7 @@ export default function JwtDecoderPage() {
     setInput(value);
     setDecoded(null);
     setError(null);
+    announce("");
   };
 
   return (
@@ -136,6 +141,7 @@ export default function JwtDecoderPage() {
           </>
         )}
       </Stack>
+      <StatusMessage status={status} />
     </ToolPage>
   );
 }

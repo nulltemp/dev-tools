@@ -945,3 +945,73 @@ test.describe("Unicode文字の解析・正規化", () => {
     await expect(table).toHaveCount(0);
   });
 });
+
+// ボタンで結果を出すツールは、結果が出たことを読み上げ専用の role="status" で伝える(#138)
+test.describe("結果の読み上げ", () => {
+  const announced = (page: import("@playwright/test").Page) => page.getByRole("status");
+
+  for (const path of ["/password", "/uuid"]) {
+    test(`${path} は生成した件数を、作り直すたびに伝える`, async ({ page }) => {
+      await page.goto(path);
+      const status = announced(page);
+      await expect(status).toHaveCount(1);
+      await expect(status).toBeEmpty();
+      await page.getByLabel("個数").fill("3");
+      const generate = page.getByRole("button", { name: "生成", exact: true });
+      await generate.click();
+      await expect(status).toHaveText("3件生成しました");
+
+      // 古い要素に印を付け、同じ文でも作り直されることを確かめる
+      await status.locator("span").evaluate((el) => el.setAttribute("data-old", ""));
+      await generate.click();
+      await expect(status.locator("[data-old]")).toHaveCount(0);
+      await expect(status).toHaveText("3件生成しました");
+    });
+  }
+
+  test("パスワードの条件・UUIDのバージョンを変えると消える", async ({ page }) => {
+    await page.goto("/password");
+    await page.getByRole("button", { name: "生成", exact: true }).click();
+    await expect(announced(page)).toHaveText("5件生成しました");
+    await page.getByLabel("数字(0-9)").uncheck();
+    await expect(announced(page)).toBeEmpty();
+
+    await page.goto("/uuid");
+    await page.getByRole("button", { name: "生成", exact: true }).click();
+    await expect(announced(page)).toHaveText("5件生成しました");
+    await page.getByRole("button", { name: "v7" }).click();
+    await expect(announced(page)).toBeEmpty();
+  });
+
+  test("JSON整形は整形・圧縮の成功だけを伝える", async ({ page }) => {
+    await page.goto("/json-formatter");
+    const status = announced(page);
+    const input = page.getByLabel("整形するJSON");
+    await input.fill('{"a":1}');
+    await page.getByRole("button", { name: "整形" }).click();
+    await expect(status).toHaveText("整形しました");
+    await page.getByRole("button", { name: "圧縮" }).click();
+    await expect(status).toHaveText("圧縮しました");
+
+    await input.fill('{"a":');
+    await expect(status).toBeEmpty();
+    await page.getByRole("button", { name: "整形" }).click();
+    await expect(errorAlert(page)).toBeVisible();
+    await expect(status).toBeEmpty();
+  });
+
+  test("JWTデコーダーはデコードの成功だけを伝える", async ({ page }) => {
+    await page.goto("/jwt-decoder");
+    const status = announced(page);
+    const input = page.getByLabel("デコードするJWT");
+    await input.fill("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig");
+    await page.getByRole("button", { name: "デコード" }).click();
+    await expect(status).toHaveText("デコードしました");
+
+    await input.fill("not-a-jwt");
+    await expect(status).toBeEmpty();
+    await page.getByRole("button", { name: "デコード" }).click();
+    await expect(errorAlert(page)).toBeVisible();
+    await expect(status).toBeEmpty();
+  });
+});
