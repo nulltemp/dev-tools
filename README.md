@@ -61,6 +61,7 @@ npm run test:e2e
 あわせて、次のことも守ってください。
 
 - ページは `ToolPage` で包み、`findTool("/<tool-name>")` の `name`・`description` を渡す（見出しをナビゲーションと揃えるため）。入力欄には `aria-label` を付ける（見えるラベル `label` もあるときは、`aria-label` にその文字列を含める。WCAG 2.5.3 Label in Name）
+- ボタンを押して結果を出すツールは、成功したことを `useStatusMessage`・`StatusMessage` でスクリーンリーダーに伝える（WCAG 4.1.3）
 - ロジックは `page.tsx` に書かず、隣のモジュール（例: `jwt-decoder/decodeJwt.ts`）に切り出して `*.test.ts` で単体テストする
 - 主な操作の E2E テストを `e2e/tools.spec.ts` に追加する（ナビゲーション・見出し・横はみ出しは `e2e/site.spec.ts` が全ツール分を確かめます）
 

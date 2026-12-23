@@ -12,22 +12,10 @@ import ToolPage from "../ToolPage";
 import { monoInput } from "../inputStyles";
 import { findTool } from "../tools";
 import { toolGuides } from "../toolGuides";
+import { visuallyHidden } from "../visuallyHidden";
 import { parseUrl, type QueryParam } from "./urlParse";
 
 const { name, description } = findTool("/url-parse");
-
-// 画面には出さず、読み上げだけされるようにする(ExternalLink.tsx と同じ値)
-const visuallyHidden = {
-  border: 0,
-  clipPath: "inset(50%)",
-  height: "1px",
-  margin: "-1px",
-  overflow: "hidden",
-  padding: 0,
-  position: "absolute",
-  whiteSpace: "nowrap",
-  width: "1px",
-} as const;
 
 const cellSx = {
   py: 1,
