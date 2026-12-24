@@ -1,13 +1,22 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { toolJsonLd, toolMetadata, tools } from "./tools";
+import { toolJsonLd, toolMetadata, tools, toolsByCategory } from "./tools";
 import { toolGuides } from "./toolGuides";
 
 describe("tools", () => {
   it("hrefが重複していない", () => {
     const hrefs = tools.map((t) => t.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+
+  // サイドバーとホームは分類ごとに並べるので、分類から漏れたツールはどこにも出なくなる(#115)
+  it("すべてのツールが分類のどれか1つに入り、空の分類がない", () => {
+    const hrefs = toolsByCategory.flatMap((category) => category.tools.map((t) => t.href));
+    expect([...hrefs].sort()).toEqual(tools.map((t) => t.href).sort());
+    for (const category of toolsByCategory) {
+      expect(category.tools.length, category.name).toBeGreaterThan(0);
+    }
   });
 
   // 説明は h1 の下・ホームのカード・meta description に出る。短すぎると検索結果で

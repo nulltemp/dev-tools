@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { Fragment, useId, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AppBar from "@mui/material/AppBar";
@@ -14,7 +14,7 @@ import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import MenuIcon from "@mui/icons-material/Menu";
 import ExternalLink from "./ExternalLink";
-import { GITHUB_URL, KOFI_URL, PRIVACY_POLICY_PATH, SITE_NAME, tools } from "./tools";
+import { GITHUB_URL, KOFI_URL, PRIVACY_POLICY_PATH, SITE_NAME, toolsByCategory } from "./tools";
 
 const DRAWER_WIDTH = 240;
 
@@ -40,6 +40,8 @@ function SiteName({ onNavigate }: { onNavigate?: () => void }) {
 function DrawerContent({ onNavigate }: { onNavigate?: () => void }) {
   // 現在地の判定(aria-current)に usePathname が必要なため、クライアントコンポーネントにしている
   const pathname = usePathname();
+  // ドロワーは狭い画面用と広い画面用の2つがあるので、分類の見出しの id が重ならないようにする
+  const id = useId();
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
@@ -48,34 +50,54 @@ function DrawerContent({ onNavigate }: { onNavigate?: () => void }) {
       </Toolbar>
       <Divider />
       <Box component="nav" aria-label="ツール" sx={{ flex: 1, overflowY: "auto" }}>
-        <List sx={{ px: 1 }}>
-          {tools.map((tool) => {
-            const current = pathname === tool.href;
-            return (
-              <li key={tool.href}>
-                <ListItemButton
-                  component={Link}
-                  href={tool.href}
-                  selected={current}
-                  aria-current={current ? "page" : undefined}
-                  onClick={onNavigate}
-                  sx={{
-                    borderRadius: 1,
-                    mb: 0.5,
-                    "&.Mui-selected": { color: "primary.main" },
-                  }}
-                >
-                  <ListItemText
-                    primary={tool.name}
-                    slotProps={{
-                      primary: { sx: { fontSize: "0.9375rem", fontWeight: current ? 700 : 400 } },
-                    }}
-                  />
-                </ListItemButton>
-              </li>
-            );
-          })}
-        </List>
+        {toolsByCategory.map((category) => (
+          <Fragment key={category.id}>
+            {/* ページの <h1> より前に見出しが来ないよう、見出し(h2 など)にはせず、リストの名前にする */}
+            <Typography
+              id={`${id}-${category.id}`}
+              sx={{
+                px: 3,
+                pt: 1.5,
+                pb: 0.5,
+                fontSize: "0.8125rem",
+                fontWeight: 700,
+                color: "text.secondary",
+              }}
+            >
+              {category.name}
+            </Typography>
+            <List aria-labelledby={`${id}-${category.id}`} sx={{ px: 1, pt: 0 }}>
+              {category.tools.map((tool) => {
+                const current = pathname === tool.href;
+                return (
+                  <li key={tool.href}>
+                    <ListItemButton
+                      component={Link}
+                      href={tool.href}
+                      selected={current}
+                      aria-current={current ? "page" : undefined}
+                      onClick={onNavigate}
+                      sx={{
+                        borderRadius: 1,
+                        mb: 0.5,
+                        "&.Mui-selected": { color: "primary.main" },
+                      }}
+                    >
+                      <ListItemText
+                        primary={tool.name}
+                        slotProps={{
+                          primary: {
+                            sx: { fontSize: "0.9375rem", fontWeight: current ? 700 : 400 },
+                          },
+                        }}
+                      />
+                    </ListItemButton>
+                  </li>
+                );
+              })}
+            </List>
+          </Fragment>
+        ))}
       </Box>
       <Divider />
       <Box

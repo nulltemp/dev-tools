@@ -54,7 +54,7 @@ npm run test:e2e
 ## ツールの追加方法
 
 1. `src/app/<tool-name>/page.tsx` に新しいルートを作成する
-2. `src/app/tools.ts` の `tools` 配列にツール（`href`・`name`・`description`）を追加する（サイドバー・ホームのカード・サイトマップはここから自動生成されます）
+2. `src/app/tools.ts` の `tools` 配列にツール（`href`・`name`・`category`・`description`）を追加する（サイドバー・ホームのカード・サイトマップはここから自動生成されます。`category` は同じファイルの `TOOL_CATEGORIES` から選び、サイドバーとホームではその分類の見出しの下に並びます）
 3. `src/app/<tool-name>/layout.tsx` を作成し、`export const metadata = toolMetadata("/<tool-name>");` でタイトル・canonical・OGPを設定し、`<JsonLd data={toolJsonLd("/<tool-name>")} />` で構造化データを出力する（既存ツールの `layout.tsx` を参照）
 4. `src/app/toolGuides.ts` にツールの処理の流れ（`flow`）・使い方の手順（`usage`）・用語の解説（`terms`）を追加し、`ToolPage` に `guide={toolGuides["/<tool-name>"]}` を渡す（ツールの下に解説として表示されます。`src/app/tools.test.ts` と `e2e/site.spec.ts` が全ツールに解説があることを確かめるので、ないとテストが失敗します）
 
