@@ -1,5 +1,11 @@
 import type { Page } from "@playwright/test";
-import { GITHUB_URL, PRIVACY_POLICY_PATH, SITE_URL, tools } from "../src/app/tools";
+import {
+  GITHUB_URL,
+  PRIVACY_POLICY_PATH,
+  SITE_URL,
+  tools,
+  toolsByCategory,
+} from "../src/app/tools";
 import { expect, isMobile, openNav, test } from "./fixtures";
 
 const pages = [
@@ -25,6 +31,26 @@ test.describe("サイト全体", () => {
       .click();
     await expect(page).toHaveURL(tool.href);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(tool.name);
+  });
+
+  test("ホームとナビで、ツールが分類の見出しごとに並ぶ", async ({ page }) => {
+    await page.goto("/");
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 2 })).toHaveText(
+      toolsByCategory.map((category) => category.name)
+    );
+    for (const category of toolsByCategory) {
+      await expect(
+        main.getByRole("region", { name: category.name }).getByRole("heading", { level: 3 })
+      ).toHaveText(category.tools.map((tool) => tool.name));
+    }
+
+    const nav = await openNav(page);
+    for (const category of toolsByCategory) {
+      await expect(nav.getByRole("list", { name: category.name }).getByRole("link")).toHaveText(
+        category.tools.map((tool) => tool.name)
+      );
+    }
   });
 
   test("ナビから各ツールに移動でき、現在のページが示される", async ({ page }) => {
@@ -258,7 +284,7 @@ test.describe("入力が送信されない", () => {
         body: `window.__gaStub = Promise.allSettled(${JSON.stringify(collect)}.flatMap((url) => [
           fetch(url, { method: "POST" }),
           new Promise((resolve) => { const img = new Image(); img.onload = img.onerror = resolve; img.src = url; }),
-        ]));`,
+        ]).concat(fetch("https://analytics.google.com/g/collect", { method: "POST" })));`,
       })
     );
     await openAsProduction(page, baseURL!, "/jwt-decoder");

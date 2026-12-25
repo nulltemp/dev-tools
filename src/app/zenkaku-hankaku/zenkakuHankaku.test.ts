@@ -18,9 +18,27 @@ describe("toHankaku", () => {
     expect(toHankaku("「テスト」、。・", ["katakana"])).toBe("｢ﾃｽﾄ｣､｡･");
   });
 
-  it("単独の濁点・半濁点や結合文字も半角にする", () => {
-    expect(toHankaku("゛゜", ALL)).toBe("ﾞﾟ");
+  it("半角カタカナにした文字の後ろの濁点・半濁点(結合文字・゛゜)も半角にする", () => {
     expect(toHankaku("カ\u3099ハ\u309a", ALL)).toBe("ｶﾞﾊﾟ");
+    expect(toHankaku("カ゛ハ゜", ALL)).toBe("ｶﾞﾊﾟ");
+    // NFD のカタカナ(ウ・ワ・ヲ + 濁点も)
+    expect(toHankaku("ガパヴヷヺ".normalize("NFD"), ["katakana"])).toBe("ｶﾞﾊﾟｳﾞﾜﾞｦﾞ");
+    // 半角にすると全角に戻る
+    const half = toHankaku("ガパ_ドキュメント.pdf".normalize("NFD"), ["katakana"]);
+    expect(toZenkaku(half, ["katakana"])).toBe("ガパ_ドキュメント.pdf");
+  });
+
+  it("半角カタカナにしなかった文字の後ろや単独の濁点・半濁点は変えない (#128)", () => {
+    // NFD のひらがな(macOS のファイル名など)
+    const hiragana = "がぎぐ_ぱぴ.pdf".normalize("NFD");
+    expect(toHankaku(hiragana, ALL)).toBe(hiragana);
+    expect(toHankaku(hiragana, ["katakana"])).toBe(hiragana);
+    // 半角のないカタカナ(ヸ = ヰ + U+3099)
+    expect(toHankaku("ヸ".normalize("NFD"), ALL)).toBe("ヰ\u3099");
+    expect(toHankaku("か゛ぱ゜", ALL)).toBe("か゛ぱ゜");
+    expect(toHankaku("゛゜\u3099", ALL)).toBe("゛゜\u3099");
+    // カタカナを選ばないときは変えない
+    expect(toHankaku("カ\u3099", ["alnum", "symbol", "space"])).toBe("カ\u3099");
   });
 
   it("選んだ種類だけを変換する", () => {

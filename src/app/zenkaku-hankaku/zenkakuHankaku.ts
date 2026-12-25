@@ -13,7 +13,10 @@
 // - ヰ・ヱ・ヮ・ヵ・ヶには半角がないので、全角→半角では変えない
 // - 濁点・半濁点: 半角→全角では前の文字と合成できるとき(ｶﾞ→ガ、ﾊﾟ→パ、ｳﾞ→ヴ、ﾜﾞ→ヷ、ｦﾞ→ヺ)だけ1文字にし、
 //   単独の ﾞ・ﾟ や合成できない組み合わせ(ｱﾞ など)はそのまま残す。
-//   全角→半角では ゛゜(U+309B・U+309C)と結合文字の濁点・半濁点(U+3099・U+309A)も ﾞ ﾟ にする
+//   全角→半角では ゛゜(U+309B・U+309C)と結合文字の濁点・半濁点(U+3099・U+309A)も、直前の文字が
+//   半角カタカナに変わったとき(NFD の カ+U+3099 → ｶﾞ、カ゛ → ｶﾞ)だけ ﾞ ﾟ にする。ひらがな(NFD の か+U+3099)や
+//   半角のない ヰ などの後ろ、先頭や英数字の後ろの単独のものは変えない(ひらがなは変わらず濁点だけ半角になる「かﾞ」は、
+//   全角に戻しても「が」にならないため、#128)
 
 export type ZenkakuHankakuTarget = "alnum" | "symbol" | "space" | "katakana";
 
@@ -67,11 +70,13 @@ for (const [base, voiced] of addDakuten) {
 for (const [base, voiced] of addHandakuten) {
   fullToHalfKana.set(voiced, fullToHalfKana.get(base)! + HALF_HANDAKUTEN);
 }
-// 単独の濁点・半濁点(゛゜)と、結合文字の濁点・半濁点
-fullToHalfKana.set("゛", HALF_DAKUTEN);
-fullToHalfKana.set("゙", HALF_DAKUTEN);
-fullToHalfKana.set("゜", HALF_HANDAKUTEN);
-fullToHalfKana.set("゚", HALF_HANDAKUTEN);
+// 単独の濁点・半濁点(゛゜)と、結合文字の濁点・半濁点。直前の文字が半角カタカナに変わったときだけ使う
+const fullToHalfMark = new Map([
+  ["\u309b", HALF_DAKUTEN],
+  ["\u3099", HALF_DAKUTEN],
+  ["\u309c", HALF_HANDAKUTEN],
+  ["\u309a", HALF_HANDAKUTEN],
+]);
 
 const toSet = (targets: Iterable<ZenkakuHankakuTarget>) => new Set(targets);
 
@@ -79,8 +84,12 @@ const toSet = (targets: Iterable<ZenkakuHankakuTarget>) => new Set(targets);
 export const toHankaku = (text: string, targets: Iterable<ZenkakuHankakuTarget>): string => {
   const on = toSet(targets);
   let out = "";
+  // 直前の文字を半角カタカナに変えたか(濁点・半濁点を ﾞ ﾟ にしてよいか)
+  let afterHalfKana = false;
   for (const ch of text) {
     const code = ch.codePointAt(0)!;
+    const wasAfterHalfKana = afterHalfKana;
+    afterHalfKana = false;
     if (code >= 0xff01 && code <= 0xff5e) {
       const ascii = code - FULLWIDTH_OFFSET;
       const kind = asciiKind(ascii);
@@ -92,9 +101,11 @@ export const toHankaku = (text: string, targets: Iterable<ZenkakuHankakuTarget>)
       out += " ";
       continue;
     } else if (on.has("katakana")) {
-      const half = fullToHalfKana.get(ch);
+      const half =
+        fullToHalfKana.get(ch) ?? (wasAfterHalfKana ? fullToHalfMark.get(ch) : undefined);
       if (half !== undefined) {
         out += half;
+        afterHalfKana = true;
         continue;
       }
     }

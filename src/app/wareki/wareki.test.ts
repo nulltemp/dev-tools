@@ -6,6 +6,7 @@ import {
   formatWarekiDate,
   formatWarekiDateShort,
   lastEraYear,
+  monthToWareki,
   parseSeireki,
   parseWareki,
   warekiToSeireki,
@@ -109,6 +110,56 @@ describe("yearToWareki", () => {
   });
 });
 
+describe("monthToWareki", () => {
+  const describeMonth = (year: number, month: number) =>
+    unwrap(monthToWareki({ year, month })).map(({ era, year: y, from, to }) => ({
+      name: formatEraYear(era, y),
+      from,
+      to,
+    }));
+
+  it("1つの元号に入る月は期間なしで返す(月の境目で改元された2019年も)", () => {
+    expect(describeMonth(2019, 4)).toEqual([{ name: "平成31年", from: undefined, to: undefined }]);
+    expect(describeMonth(2019, 5)).toEqual([{ name: "令和元年", from: undefined, to: undefined }]);
+    expect(describeMonth(1989, 2)).toEqual([{ name: "平成元年", from: undefined, to: undefined }]);
+    expect(describeMonth(1926, 11).map((e) => e.name)).toEqual(["大正15年"]);
+  });
+
+  it("月の途中で改元のあった月は両方の元号を期間つきで返す", () => {
+    expect(describeMonth(1989, 1)).toEqual([
+      { name: "昭和64年", from: undefined, to: { month: 1, day: 7 } },
+      { name: "平成元年", from: { month: 1, day: 8 }, to: undefined },
+    ]);
+    expect(describeMonth(1926, 12)).toEqual([
+      { name: "大正15年", from: undefined, to: { month: 12, day: 24 } },
+      { name: "昭和元年", from: { month: 12, day: 25 }, to: undefined },
+    ]);
+    expect(describeMonth(1912, 7)).toEqual([
+      { name: "明治45年", from: undefined, to: { month: 7, day: 29 } },
+      { name: "大正元年", from: { month: 7, day: 30 }, to: undefined },
+    ]);
+  });
+
+  it("すべての月で、初日と末日の元号と一致する", () => {
+    for (let year = 1873; year <= 2030; year++) {
+      for (let month = 1; month <= 12; month++) {
+        const names = describeMonth(year, month).map((e) => e.name);
+        const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        expect(names).toEqual([...new Set([wareki(year, month, 1), wareki(year, month, lastDay)])]);
+      }
+    }
+  });
+
+  it("旧暦の年月と存在しない月はエラーにする", () => {
+    expect(monthToWareki({ year: 1872, month: 12 })).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("旧暦"),
+    });
+    expect(monthToWareki({ year: 2019, month: 0 }).ok).toBe(false);
+    expect(monthToWareki({ year: 2019, month: 13 }).ok).toBe(false);
+  });
+});
+
 describe("parseSeireki", () => {
   it("年だけ・年月日のいろいろな書き方を読む", () => {
     expect(unwrap(parseSeireki("2019"))).toEqual({ year: 2019 });
@@ -119,9 +170,16 @@ describe("parseSeireki", () => {
     }
   });
 
+  it("日のない年月を読む(#124)", () => {
+    for (const input of ["2019-05", "2019/5", "2019.5", "2019年5月", "２０１９年５月"]) {
+      expect(unwrap(parseSeireki(input))).toEqual({ year: 2019, month: 5 });
+    }
+  });
+
   it("読めない入力はエラーにする", () => {
     expect(parseSeireki("令和7年").ok).toBe(false);
-    expect(parseSeireki("2019-05").ok).toBe(false);
+    expect(parseSeireki("201905").ok).toBe(false);
+    expect(parseSeireki("2019-05-").ok).toBe(false);
   });
 });
 
@@ -172,6 +230,46 @@ describe("parseWareki / warekiToSeireki", () => {
     expect(seireki("平成元年1月7日").warning).toContain("平成の始まり");
   });
 
+  it("日のない年月を読んで西暦の年月にする(#124)", () => {
+    for (const input of ["令和元年5月", "R1.5", "R1/05", "r1-5", "令1年5月", "Ｒ１．５"]) {
+      expect(seireki(input)).toEqual({
+        year: 2019,
+        month: { year: 2019, month: 5 },
+        warning: undefined,
+      });
+    }
+    // 改元のあった月は、どちらの元号で書いても期間の中
+    expect(seireki("昭和64年1月")).toMatchObject({ year: 1989, warning: undefined });
+    expect(seireki("平成元年1月")).toMatchObject({ year: 1989, warning: undefined });
+  });
+
+  it("元号の期間の外の年月は西暦を返して警告する", () => {
+    const after = seireki("平成31年5月");
+    expect(after.month).toEqual({ year: 2019, month: 5 });
+    expect(after.warning).toBe("平成31年5月は平成の終わり(平成31年4月30日)より後の年月です");
+    expect(seireki("昭和64年2月").warning).toContain("昭和の終わり(昭和64年1月7日)");
+    expect(seireki("平成32年3月")).toMatchObject({
+      year: 2020,
+      warning: expect.stringContaining("より後の年月です"),
+    });
+    expect(seireki("令和元年4月").warning).toBe(
+      "令和元年4月は令和の始まり(令和元年5月1日)より前の年月です"
+    );
+    expect(seireki("昭和元年11月").warning).toContain("昭和の始まり");
+  });
+
+  it("存在しない年月と旧暦の年月はエラーにする", () => {
+    expect(warekiToSeireki(unwrap(parseWareki("令和7年13月")))).toEqual({
+      ok: false,
+      error: "存在しない年月です",
+    });
+    expect(warekiToSeireki(unwrap(parseWareki("明治5年12月")))).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("旧暦"),
+    });
+    expect(seireki("明治6年1月").month).toEqual({ year: 1873, month: 1 });
+  });
+
   it("存在しない年・日付と旧暦の月日はエラーにする", () => {
     expect(parseWareki("令和0年")).toMatchObject({
       ok: false,
@@ -190,7 +288,7 @@ describe("parseWareki / warekiToSeireki", () => {
   });
 
   it("元号でない入力はエラーにする", () => {
-    for (const input of ["慶応3年", "2019", "令和", "X7", "令和7年5月"]) {
+    for (const input of ["慶応3年", "2019", "令和", "X7", "令和75月", "令和7年5月日"]) {
       expect(parseWareki(input).ok).toBe(false);
     }
   });

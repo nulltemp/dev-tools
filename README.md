@@ -22,7 +22,7 @@ https://dev-tools.nulltemp.com
 - 進数変換 (`/base-convert`) — 整数を2進数・8進数・10進数・16進数に相互に変換します(大きな整数・負の数・2の補数・0xなどの接頭辞・桁区切りに対応)
 - カラーコード変換 (`/color`) — カラーコードや色名をHEX・RGB・HSLに相互に変換し、文字色と背景色のコントラスト比(WCAG)を確かめます(#rgb〜#rrggbbaa・rgb()・hsl()・CSS の色名、透明度に対応し、AA・AAA の合否を表示)
 - cron式の解説 (`/cron`) — cron式の意味を日本語で説明し、次の実行日時を一覧にします(分 時 日 月 曜日の5フィールド、範囲・リスト・ステップ・名前・@daily などの別名、日と曜日の OR、タイムゾーンに対応)
-- 和暦・西暦変換 (`/wareki`) — 西暦と和暦(明治〜令和の元号)を相互に変換し、年月日なら改元日の前後も正しく元号を判定します(元年・R7 などの略記、改元のあった年の両方の元号、平成32年のような期間外の年の警告に対応)
+- 和暦・西暦変換 (`/wareki`) — 西暦と和暦(明治〜令和の元号)を相互に変換し、年月日なら改元日の前後も正しく元号を判定します(元年・R7 などの略記、2019年5月のような日のない年月、改元のあった年の両方の元号、平成32年のような期間外の年の警告に対応)
 - 全角・半角変換 (`/zenkaku-hankaku`) — 英数字・記号・スペース・カタカナを、種類を選んで全角から半角、半角から全角に変換します(半角カタカナの濁点・半濁点の合成・分解に対応)
 - 命名規則の変換 (`/case-convert`) — 変数名などをcamelCase・PascalCase・snake_case・CONSTANT_CASE・kebab-caseなどの命名規則にまとめて変換します(Train-Case・dot.case・空白区切りも。複数行は1行ずつ変換し、XMLHttpRequest のような略語や数字を含む名前にも対応)
 - Unicode文字の解析・正規化 (`/unicode`) — 文字列を1文字ずつコードポイント・UTF-8・UTF-16に分解して見えない文字を示し、NFC・NFD・NFKC・NFKDに正規化します(ゼロ幅スペース・BOM・異体字セレクタ・結合文字などの見えない文字の件数、濁点が分かれた文字や互換文字の検出に対応)
@@ -54,13 +54,14 @@ npm run test:e2e
 ## ツールの追加方法
 
 1. `src/app/<tool-name>/page.tsx` に新しいルートを作成する
-2. `src/app/tools.ts` の `tools` 配列にツール（`href`・`name`・`description`）を追加する（サイドバー・ホームのカード・サイトマップはここから自動生成されます）
+2. `src/app/tools.ts` の `tools` 配列にツール（`href`・`name`・`category`・`description`）を追加する（サイドバー・ホームのカード・サイトマップはここから自動生成されます。`category` は同じファイルの `TOOL_CATEGORIES` から選び、サイドバーとホームではその分類の見出しの下に並びます）
 3. `src/app/<tool-name>/layout.tsx` を作成し、`export const metadata = toolMetadata("/<tool-name>");` でタイトル・canonical・OGPを設定し、`<JsonLd data={toolJsonLd("/<tool-name>")} />` で構造化データを出力する（既存ツールの `layout.tsx` を参照）
 4. `src/app/toolGuides.ts` にツールの処理の流れ（`flow`）・使い方の手順（`usage`）・用語の解説（`terms`）を追加し、`ToolPage` に `guide={toolGuides["/<tool-name>"]}` を渡す（ツールの下に解説として表示されます。`src/app/tools.test.ts` と `e2e/site.spec.ts` が全ツールに解説があることを確かめるので、ないとテストが失敗します）
 
 あわせて、次のことも守ってください。
 
 - ページは `ToolPage` で包み、`findTool("/<tool-name>")` の `name`・`description` を渡す（見出しをナビゲーションと揃えるため）。入力欄には `aria-label` を付ける（見えるラベル `label` もあるときは、`aria-label` にその文字列を含める。WCAG 2.5.3 Label in Name）
+- ボタンを押して結果を出すツールは、成功したことを `useStatusMessage`・`StatusMessage` でスクリーンリーダーに伝える（WCAG 4.1.3）
 - ロジックは `page.tsx` に書かず、隣のモジュール（例: `jwt-decoder/decodeJwt.ts`）に切り出して `*.test.ts` で単体テストする
 - 主な操作の E2E テストを `e2e/tools.spec.ts` に追加する（ナビゲーション・見出し・横はみ出しは `e2e/site.spec.ts` が全ツール分を確かめます）
 

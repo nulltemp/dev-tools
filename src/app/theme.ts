@@ -24,6 +24,7 @@ const theme = createTheme({
     fontFamily: "var(--font-sans)",
     h1: { fontSize: "1.75rem", fontWeight: 700, lineHeight: 1.4 },
     h2: { fontSize: "1.125rem", fontWeight: 700, lineHeight: 1.5 },
+    h3: { fontSize: "1rem", fontWeight: 700, lineHeight: 1.5 },
     button: { textTransform: "none", fontWeight: 700 },
   },
   components: {

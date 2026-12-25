@@ -201,6 +201,16 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
     },
   },
   {
+    name: "和暦・西暦変換の年月の結果と警告",
+    path: "/wareki",
+    fill: async (page) => {
+      await page.getByLabel("変換する西暦").fill("1989年1月");
+      await page.getByLabel("変換する和暦").fill("令和元年4月");
+      await expect(page.locator(".MuiAlert-colorWarning")).toBeVisible();
+      await expect(definition(page, "和暦(1月8日から)")).toHaveText("平成元年1月");
+    },
+  },
+  {
     // 文字の一覧の表(見えない文字の枠)・見えない文字の警告・正規化の説明と結果
     name: "Unicode文字の解析・正規化の結果",
     path: "/unicode",

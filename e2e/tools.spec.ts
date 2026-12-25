@@ -830,6 +830,28 @@ test.describe("和暦・西暦変換", () => {
     await wareki.fill("令和7年2月30日");
     await expect(errorAlert(page)).toContainText("存在しない日付です");
   });
+
+  test("日のない年月を変換し、改元のあった月は両方の元号を示す(#124)", async ({ page }) => {
+    await page.goto("/wareki");
+    const seireki = page.getByLabel("変換する西暦");
+    await seireki.fill("2019年5月");
+    await expect(definition(page, "和暦")).toHaveText("令和元年5月");
+    await expect(definition(page, "略記")).toHaveText("R1.5");
+    await expect(definition(page, "ISO 8601")).toHaveText("2019-05");
+    await seireki.fill("1989-01");
+    await expect(definition(page, "和暦(1月7日まで)")).toHaveText("昭和64年1月");
+    await expect(definition(page, "和暦(1月8日から)")).toHaveText("平成元年1月");
+    await expect(page.getByText("1989年は1月8日に昭和から平成に改元されました")).toBeVisible();
+    await seireki.fill("");
+
+    const wareki = page.getByLabel("変換する和暦");
+    await wareki.fill("平成31年3月");
+    await expect(definition(page, "西暦")).toHaveText("2019年3月");
+    await wareki.fill("令和元年4月");
+    await expect(page.locator(".MuiAlert-colorWarning")).toContainText("より前の年月です");
+    await expect(definition(page, "西暦")).toHaveText("2019年4月");
+    await expect(definition(page, "和暦")).toHaveText("平成31年4月");
+  });
 });
 
 test.describe("全角・半角変換", () => {
@@ -838,6 +860,10 @@ test.describe("全角・半角変換", () => {
     await page.getByLabel("全角→半角に変換するテキスト").fill("ＡＢＣ１２３！　ガパ￥");
     const result = resultBlock(page, "変換結果").locator("pre");
     await expect(result).toHaveText("ABC123! ｶﾞﾊﾟ￥");
+    // 濁点が分かれた(NFD の)カタカナは半角にし、ひらがなは濁点ごとそのまま残す (#128)
+    await page.getByLabel("全角→半角に変換するテキスト").fill("ガ_が.pdf".normalize("NFD"));
+    await expect(result).toHaveText("ｶﾞ_が.pdf".normalize("NFD"));
+    await page.getByLabel("全角→半角に変換するテキスト").fill("ＡＢＣ１２３！　ガパ￥");
 
     await page.getByLabel("カタカナ").uncheck();
     await expect(result).toHaveText("ABC123! ガパ￥");
@@ -917,5 +943,75 @@ test.describe("Unicode文字の解析・正規化", () => {
 
     await page.getByLabel("解析するテキスト").fill("");
     await expect(table).toHaveCount(0);
+  });
+});
+
+// ボタンで結果を出すツールは、結果が出たことを読み上げ専用の role="status" で伝える(#138)
+test.describe("結果の読み上げ", () => {
+  const announced = (page: import("@playwright/test").Page) => page.getByRole("status");
+
+  for (const path of ["/password", "/uuid"]) {
+    test(`${path} は生成した件数を、作り直すたびに伝える`, async ({ page }) => {
+      await page.goto(path);
+      const status = announced(page);
+      await expect(status).toHaveCount(1);
+      await expect(status).toBeEmpty();
+      await page.getByLabel("個数").fill("3");
+      const generate = page.getByRole("button", { name: "生成", exact: true });
+      await generate.click();
+      await expect(status).toHaveText("3件生成しました");
+
+      // 古い要素に印を付け、同じ文でも作り直されることを確かめる
+      await status.locator("span").evaluate((el) => el.setAttribute("data-old", ""));
+      await generate.click();
+      await expect(status.locator("[data-old]")).toHaveCount(0);
+      await expect(status).toHaveText("3件生成しました");
+    });
+  }
+
+  test("パスワードの条件・UUIDのバージョンを変えると消える", async ({ page }) => {
+    await page.goto("/password");
+    await page.getByRole("button", { name: "生成", exact: true }).click();
+    await expect(announced(page)).toHaveText("5件生成しました");
+    await page.getByLabel("数字(0-9)").uncheck();
+    await expect(announced(page)).toBeEmpty();
+
+    await page.goto("/uuid");
+    await page.getByRole("button", { name: "生成", exact: true }).click();
+    await expect(announced(page)).toHaveText("5件生成しました");
+    await page.getByRole("button", { name: "v7" }).click();
+    await expect(announced(page)).toBeEmpty();
+  });
+
+  test("JSON整形は整形・圧縮の成功だけを伝える", async ({ page }) => {
+    await page.goto("/json-formatter");
+    const status = announced(page);
+    const input = page.getByLabel("整形するJSON");
+    await input.fill('{"a":1}');
+    await page.getByRole("button", { name: "整形" }).click();
+    await expect(status).toHaveText("整形しました");
+    await page.getByRole("button", { name: "圧縮" }).click();
+    await expect(status).toHaveText("圧縮しました");
+
+    await input.fill('{"a":');
+    await expect(status).toBeEmpty();
+    await page.getByRole("button", { name: "整形" }).click();
+    await expect(errorAlert(page)).toBeVisible();
+    await expect(status).toBeEmpty();
+  });
+
+  test("JWTデコーダーはデコードの成功だけを伝える", async ({ page }) => {
+    await page.goto("/jwt-decoder");
+    const status = announced(page);
+    const input = page.getByLabel("デコードするJWT");
+    await input.fill("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig");
+    await page.getByRole("button", { name: "デコード" }).click();
+    await expect(status).toHaveText("デコードしました");
+
+    await input.fill("not-a-jwt");
+    await expect(status).toBeEmpty();
+    await page.getByRole("button", { name: "デコード" }).click();
+    await expect(errorAlert(page)).toBeVisible();
+    await expect(status).toBeEmpty();
   });
 });

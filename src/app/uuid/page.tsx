@@ -13,6 +13,7 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import CodeBlock from "../CodeBlock";
+import StatusMessage, { useStatusMessage } from "../StatusMessage";
 import ToolPage from "../ToolPage";
 import { findTool } from "../tools";
 import { monoInput } from "../inputStyles";
@@ -125,11 +126,13 @@ export default function UuidPage() {
   const [hyphens, setHyphens] = useState(true);
   // 書式を変えても作り直さずに済むよう、生成した値はハイフン付き小文字で持つ
   const [uuids, setUuids] = useState<string[]>([]);
+  const [status, announce] = useStatusMessage();
 
   const handleGenerate = () => {
     const count = clampCount(countInput);
     setCountInput(String(count));
     setUuids(generateUuids(version, count, {}));
+    announce(`${count}件生成しました`);
   };
 
   const handleVersionChange = (value: UuidVersion | null) => {
@@ -137,6 +140,7 @@ export default function UuidPage() {
     setVersion(value);
     // 表示中の値が選んだバージョンと食い違わないよう消す
     setUuids([]);
+    announce("");
   };
 
   const output = uuids.map((uuid) => formatUuid(uuid, { uppercase, hyphens })).join("\n");
@@ -227,6 +231,7 @@ export default function UuidPage() {
         )}
         <UuidInspector />
       </Stack>
+      <StatusMessage status={status} />
     </ToolPage>
   );
 }
