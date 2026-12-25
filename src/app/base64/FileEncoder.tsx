@@ -7,6 +7,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import CodeBlock from "../CodeBlock";
+import StatusMessage, { useStatusMessage } from "../StatusMessage";
 import { encodeBase64Bytes, toDataUrl } from "./base64";
 
 // これより大きいファイルは、結果の文字列が大きすぎて画面が重くなるので扱わない
@@ -20,12 +21,14 @@ type Encoded =
 export default function FileEncoder({ urlSafe }: { urlSafe: boolean }) {
   const [encoded, setEncoded] = useState<Encoded | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [status, announce] = useStatusMessage();
   // 読み込み中に別のファイルが選ばれたら、古いほうの結果で上書きしない
   const latest = useRef<File | null>(null);
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
     latest.current = file;
+    announce("");
     if (file.size > MAX_FILE_SIZE) {
       setEncoded({ name: file.name, error: "10MBより大きいファイルは扱えません" });
       return;
@@ -41,6 +44,7 @@ export default function FileEncoder({ urlSafe }: { urlSafe: boolean }) {
         base64: encodeBase64Bytes(bytes),
         dataUrl: toDataUrl(bytes, file.type),
       });
+      announce(`${file.name}をBase64にしました`);
     } catch {
       if (latest.current === file) {
         setEncoded({ name: file.name, error: "ファイルを読み込めませんでした" });
@@ -57,6 +61,7 @@ export default function FileEncoder({ urlSafe }: { urlSafe: boolean }) {
 
   return (
     <Stack spacing={2}>
+      <StatusMessage status={status} />
       <Box
         onDragOver={(e) => {
           e.preventDefault();
