@@ -284,7 +284,7 @@ test.describe("入力が送信されない", () => {
         body: `window.__gaStub = Promise.allSettled(${JSON.stringify(collect)}.flatMap((url) => [
           fetch(url, { method: "POST" }),
           new Promise((resolve) => { const img = new Image(); img.onload = img.onerror = resolve; img.src = url; }),
-        ]));`,
+        ]).concat(fetch("https://analytics.google.com/g/collect", { method: "POST" })));`,
       })
     );
     await openAsProduction(page, baseURL!, "/jwt-decoder");
