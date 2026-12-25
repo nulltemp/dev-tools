@@ -18,7 +18,9 @@ const directives: Record<string, string[]> = {
   "style-src": ["'self'", "'unsafe-inline'"],
   "img-src": ["'self'", "data:", ...GA_HOSTS],
   "font-src": ["'self'"],
-  "connect-src": ["'self'", ...GA_HOSTS],
+  // GA4 は analytics.google.com にも送ることがある。*.analytics.google.com はそのホスト自体に当てはまらないので、
+  // Google の案内どおり *.google.com も許可する
+  "connect-src": ["'self'", ...GA_HOSTS, "https://*.google.com"],
   "object-src": ["'none'"],
   "base-uri": ["'self'"],
   "form-action": ["'self'"],
