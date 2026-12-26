@@ -1,5 +1,5 @@
 "use client";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -140,10 +140,26 @@ function DiffView({ result }: { result: DiffResult }) {
     starts: new Set(),
   });
   const expandedStarts = expanded.result === result ? expanded.starts : new Set<number>();
-  const expand = (start: number) =>
+  // 展開すると押したボタンが消えるので、描画のあとで、開いた最初の行にフォーカスを移す(#149)
+  const tableRef = useRef<HTMLTableElement>(null);
+  const lineToFocus = useRef<number | null>(null);
+  const expand = (start: number) => {
+    lineToFocus.current = start;
     setExpanded({ result, starts: new Set(expandedStarts).add(start) });
-  const rows = (start: number, end: number) =>
-    result.lines.slice(start, end + 1).map((line, i) => <Row key={start + i} line={line} />);
+  };
+  useEffect(() => {
+    if (lineToFocus.current === null) return;
+    tableRef.current
+      ?.querySelector<HTMLElement>(`tr[data-opened="${lineToFocus.current}"]`)
+      ?.focus();
+    lineToFocus.current = null;
+  }, [expanded]);
+  const rows = (start: number, end: number, opened = false) =>
+    result.lines
+      .slice(start, end + 1)
+      .map((line, i) => (
+        <Row key={start + i} line={line} opened={opened && i === 0 ? start : undefined} />
+      ));
   return (
     <Paper component="section" variant="outlined" sx={{ overflow: "hidden" }}>
       <Box
@@ -181,6 +197,7 @@ function DiffView({ result }: { result: DiffResult }) {
       <Box sx={{ maxHeight: 600, overflow: "auto" }}>
         <Box
           component="table"
+          ref={tableRef}
           sx={{
             width: "100%",
             borderCollapse: "collapse",
@@ -202,7 +219,7 @@ function DiffView({ result }: { result: DiffResult }) {
               ? rows(0, result.lines.length - 1)
               : blocks.map((block) =>
                   block.type === "lines" || expandedStarts.has(block.start) ? (
-                    rows(block.start, block.end)
+                    rows(block.start, block.end, block.type === "skip")
                   ) : (
                     <SkipRow
                       key={`skip-${block.start}`}
@@ -249,13 +266,23 @@ function SkipRow({ count, onExpand }: { count: number; onExpand: () => void }) {
   );
 }
 
-function Row({ line }: { line: DiffLine }) {
+// opened は、展開した部分の最初の行のときの添字(キーボードの位置を保つため、フォーカスの移し先にする)
+function Row({ line, opened }: { line: DiffLine; opened?: number }) {
   const changed = line.type !== "equal";
   return (
     <Box
       component="tr"
       data-type={line.type}
-      sx={changed ? (theme) => ({ bgcolor: tint(theme, line.type, 0.12) }) : undefined}
+      data-opened={opened}
+      tabIndex={opened === undefined ? undefined : -1}
+      sx={[
+        // マウスで展開したときは枠を出さない
+        {
+          "&:focus": { outline: "none" },
+          "&:focus-visible": { outline: 2, outlineColor: "primary.main", outlineOffset: -2 },
+        },
+        changed && ((theme) => ({ bgcolor: tint(theme, line.type, 0.12) })),
+      ]}
     >
       <Box component="td" sx={numberCell}>
         {line.oldNo}
