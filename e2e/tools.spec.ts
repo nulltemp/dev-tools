@@ -1,5 +1,8 @@
 import { definition, errorAlert, expect, resultBlock, test } from "./fixtures";
 
+// 読み上げ専用の role="status"(StatusMessage)
+const announced = (page: import("@playwright/test").Page) => page.getByRole("status");
+
 test.describe("文字数カウンター", () => {
   test("絵文字の結合も1文字として数える", async ({ page }) => {
     await page.goto("/char-count");
@@ -178,6 +181,8 @@ test.describe("Base64エンコード・デコード", () => {
     await expect(resultBlock(page, "data URL").locator("pre")).toHaveText(
       "data:image/png;base64,iVBORw0KGgr/"
     );
+    // 結果が出たことをスクリーンリーダーにも伝える(#146)
+    await expect(announced(page)).toHaveText("pixel.pngをBase64にしました");
     await page.getByLabel("URLセーフ(Base64URL)").check();
     await expect(resultBlock(page, "ファイルのBase64").locator("pre")).toHaveText("iVBORw0KGgr_");
     await page.waitForLoadState("networkidle");
@@ -271,6 +276,33 @@ test.describe("HTMLエスケープ", () => {
 
     await input.fill("ab&#xD800;");
     await expect(errorAlert(page)).toContainText("3文字目");
+  });
+});
+
+test.describe("IPアドレス・サブネット計算", () => {
+  test("範囲とマスクを計算し、アドレスが含まれるか調べる", async ({ page }) => {
+    await page.goto("/subnet");
+    const input = page.getByLabel("IPアドレスとプレフィックス長");
+    await input.fill("192.168.10.5 255.255.254.0");
+    await expect(definition(page, "CIDR表記")).toHaveText("192.168.10.0/23");
+    await expect(definition(page, "ホストの範囲")).toHaveText("192.168.10.1 - 192.168.11.254");
+    await expect(definition(page, "使えるホスト数")).toHaveText("510");
+
+    const target = page.getByLabel("範囲に含まれるか調べるアドレス");
+    await target.fill("192.168.11.20");
+    await expect(page.getByText("192.168.11.20 はこの範囲に含まれます。")).toBeVisible();
+    await target.fill("192.168.12.1");
+    await expect(page.getByText("192.168.12.1 はこの範囲に含まれません。")).toBeVisible();
+    await target.fill("");
+
+    await input.fill("2001:db8::1/32");
+    await expect(definition(page, "アドレス(完全表記)")).toHaveText(
+      "2001:0db8:0000:0000:0000:0000:0000:0001"
+    );
+
+    await input.fill("192.168.10.5/33");
+    await expect(errorAlert(page)).toContainText("0〜32");
+    await expect(definition(page, "CIDR表記")).toHaveCount(0);
   });
 });
 
@@ -486,6 +518,9 @@ test.describe("ハッシュ生成", () => {
       "a9993e364706816aba3e25717850c26c9cd0d89d"
     );
 
+    // 計算が終わったことをスクリーンリーダーにも伝える(#146)
+    await expect(announced(page)).toHaveText("abc.txtのハッシュを計算しました");
+
     const expected = page.getByLabel("照合する値");
     await expected.fill("BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD");
     await expect(page.getByText("SHA-256 の値と一致しました。")).toBeVisible();
@@ -495,6 +530,7 @@ test.describe("ハッシュ生成", () => {
     // テキストに戻すとファイルの結果は出さない
     await page.getByRole("button", { name: "テキスト", exact: true }).click();
     await expect(resultBlock(page, "SHA-256")).toHaveCount(0);
+    await expect(announced(page)).toBeEmpty();
     await page.waitForLoadState("networkidle");
     expect(externalRequests).toEqual([]);
   });
@@ -948,8 +984,6 @@ test.describe("Unicode文字の解析・正規化", () => {
 
 // ボタンで結果を出すツールは、結果が出たことを読み上げ専用の role="status" で伝える(#138)
 test.describe("結果の読み上げ", () => {
-  const announced = (page: import("@playwright/test").Page) => page.getByRole("status");
-
   for (const path of ["/password", "/uuid"]) {
     test(`${path} は生成した件数を、作り直すたびに伝える`, async ({ page }) => {
       await page.goto(path);

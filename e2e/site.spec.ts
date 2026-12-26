@@ -103,6 +103,28 @@ test.describe("サイト全体", () => {
     }
   });
 
+  test("メニューを開いたまま画面が広がると、メニューを閉じて本文を操作できる", async ({ page }) => {
+    // タブレットを横に回したときなど。閉じないと Modal がスクロールを止め、本文を隠したままにする(#142)
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.goto("/");
+    await openNav(page);
+    const hiddenMain = page.locator('[aria-hidden="true"] main, main[aria-hidden="true"]');
+    await expect(hiddenMain).toHaveCount(1);
+
+    // ページの高さが画面より必ず高くなるよう、横に回した先は低くする
+    await page.setViewportSize({ width: 1180, height: 600 });
+    await expect(hiddenMain).toHaveCount(0);
+    await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
+    await expect(page.getByRole("main")).toBeVisible();
+
+    // 幅を戻しても、メニューは勝手に開かない
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await expect(page.getByRole("button", { name: "メニューを開く" })).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+  });
+
   test("最初の Tab でスキップリンクにフォーカスし、Enter で本文に移る", async ({ page }) => {
     await page.goto(tools[0].href);
     const skip = page.getByRole("link", { name: "本文へスキップ" });

@@ -1,5 +1,5 @@
 "use client";
-import { Fragment, useId, useState } from "react";
+import { Fragment, useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AppBar from "@mui/material/AppBar";
@@ -12,6 +12,7 @@ import ListItemButton from "@mui/material/ListItemButton";
 import ListItemText from "@mui/material/ListItemText";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
 import MenuIcon from "@mui/icons-material/Menu";
 import ExternalLink from "./ExternalLink";
 import { GITHUB_URL, KOFI_URL, PRIVACY_POLICY_PATH, SITE_NAME, toolsByCategory } from "./tools";
@@ -131,6 +132,18 @@ function DrawerContent({ onNavigate }: { onNavigate?: () => void }) {
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const desktopQuery = useTheme().breakpoints.up("md").replace("@media ", "");
+
+  // メニューを開いたまま幅が md 以上になる(画面を横に回すなど)と、ドロワーは display: none で見えなくなるが、
+  // 開いたままの Modal がスクロールを止め、本文を aria-hidden にし続けるので、閉じる(#142)
+  useEffect(() => {
+    const desktop = window.matchMedia(desktopQuery);
+    const closeOnDesktop = () => {
+      if (desktop.matches) setOpen(false);
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, [desktopQuery]);
 
   return (
     <Box sx={{ display: "flex", minHeight: "100vh" }}>

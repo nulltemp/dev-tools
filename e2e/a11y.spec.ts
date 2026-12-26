@@ -156,6 +156,15 @@ const resultStates: { name: string; path: string; fill: (page: Page) => Promise<
     },
   },
   {
+    name: "サブネット計算の結果",
+    path: "/subnet",
+    fill: async (page) => {
+      await page.getByLabel("IPアドレスとプレフィックス長").fill("192.168.10.5");
+      await page.getByLabel("範囲に含まれるか調べるアドレス").fill("192.168.10.6");
+      await expect(page.getByText("この範囲に含まれません")).toBeVisible();
+    },
+  },
+  {
     name: "URL解析の結果",
     path: "/url-parse",
     fill: async (page) => {

@@ -9,6 +9,7 @@ import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import CodeBlock from "../CodeBlock";
+import StatusMessage, { useStatusMessage } from "../StatusMessage";
 import ToolPage from "../ToolPage";
 import { monoInput } from "../inputStyles";
 import { findTool } from "../tools";
@@ -55,6 +56,10 @@ export default function HashPage() {
   const [expected, setExpected] = useState("");
   // 読み込み中に別のファイルが選ばれたら、古いほうの結果で上書きしない
   const latestFile = useRef<File | null>(null);
+  const [status, announce] = useStatusMessage();
+  // 選んだファイルのうち、計算が終わったことをまだ伝えていないものの名前。
+  // HMAC の鍵を打つたびに計算し直すので、伝えるのはファイルを選ぶたびに1回だけにする(#146)
+  const unannounced = useRef<string | null>(null);
   const [useHmac, setUseHmac] = useState(false);
   const [hmacKey, setHmacKey] = useState("");
   const [format, setFormat] = useState<DigestFormat>("hex");
@@ -72,13 +77,20 @@ export default function HashPage() {
     // 計算中に入力が変わったら、古い結果で上書きしない
     let cancelled = false;
     hashAll(data, key).then(
-      (digests) => !cancelled && setComputed({ data, key, digests }),
+      (digests) => {
+        if (cancelled) return;
+        setComputed({ data, key, digests });
+        if (typeof data !== "string" && unannounced.current !== null) {
+          announce(`${unannounced.current}のハッシュを計算しました`);
+          unannounced.current = null;
+        }
+      },
       (error: unknown) => !cancelled && setComputed({ data, key, error: hashErrorMessage(error) })
     );
     return () => {
       cancelled = true;
     };
-  }, [data, key, needsKey]);
+  }, [data, key, needsKey, announce]);
 
   // 今の入力に対して計算した結果だけを表示する(入力を変えたら古い結果は出さない)
   const current =
@@ -91,6 +103,8 @@ export default function HashPage() {
   // File.arrayBuffer() でブラウザの中だけで読み込む。ファイルは送信しない
   const handleFile = async (picked: File) => {
     latestFile.current = picked;
+    announce("");
+    unannounced.current = null;
     if (picked.size > MAX_FILE_SIZE) {
       setFile({ name: picked.name, error: "200MBより大きいファイルは扱えません" });
       return;
@@ -99,6 +113,7 @@ export default function HashPage() {
     try {
       const bytes = new Uint8Array(await picked.arrayBuffer());
       if (latestFile.current !== picked) return;
+      unannounced.current = picked.name;
       setFile({ name: picked.name, size: picked.size, bytes });
     } catch {
       if (latestFile.current === picked) {
@@ -114,12 +129,17 @@ export default function HashPage() {
       description={`${description}。テキストは UTF-8 としてハッシュします。ブラウザの Web Crypto で計算し、入力やファイルは送信されません(MD5 は Web Crypto にないため対応していません)。`}
     >
       <Stack spacing={2}>
+        <StatusMessage status={status} />
         <ToggleButtonGroup
           size="small"
           exclusive
           color="primary"
           value={source}
-          onChange={(_, value: Source | null) => value && setSource(value)}
+          onChange={(_, value: Source | null) => {
+            if (!value) return;
+            setSource(value);
+            announce("");
+          }}
           aria-label="入力の種類"
           sx={{ alignSelf: "flex-start" }}
         >
