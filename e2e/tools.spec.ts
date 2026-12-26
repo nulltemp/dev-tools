@@ -583,6 +583,33 @@ test.describe("テキスト差分", () => {
     await expect(result.locator('tbody tr[data-type="skip"]')).toHaveCount(0);
   });
 
+  test("畳んだ行をキーボードで展開すると、開いた最初の行にフォーカスが移る(#149)", async ({
+    page,
+  }) => {
+    await page.goto("/diff");
+    const before = Array.from({ length: 60 }, (_, i) => `line ${i + 1}`);
+    const after = before.map((line, i) => (i === 5 || i === 50 ? "changed" : line));
+    await page.getByLabel("変更前のテキスト").fill(before.join("\n"));
+    const afterField = page.getByLabel("変更後のテキスト");
+    await afterField.fill(after.join("\n"));
+
+    const result = resultBlock(page, "差分");
+    const middle = result.getByRole("button", { name: "… 38 行の変更なし(表示する)" });
+    await middle.press("Enter");
+    const firstOpened = result.locator("tbody tr", { hasText: /^1010line 10$/ });
+    await expect(firstOpened).toBeFocused();
+    await expect(firstOpened).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Tab");
+    await expect(result.getByRole("button", { name: "… 6 行の変更なし(表示する)" })).toBeFocused();
+
+    // 差分を作り直すと畳み直し、フォーカスは入力欄に残る。同じ位置をもう一度開いても移る
+    await afterField.fill(`${after.join("\n")}!`);
+    await expect(middle).toBeVisible();
+    await expect(afterField).toBeFocused();
+    await middle.press("Enter");
+    await expect(firstOpened).toBeFocused();
+  });
+
   test("空白・大文字小文字の違いを無視でき、差分がなければそう表示する", async ({ page }) => {
     await page.goto("/diff");
     await page.getByLabel("変更前のテキスト").fill("Hello  World");
@@ -662,6 +689,22 @@ test.describe("正規表現テスター", () => {
     );
     await u.click();
     await expect(v).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("終わらない照合の途中で直したパターンは、中断を待たずに照合できる(#148)", async ({
+    page,
+  }) => {
+    await page.goto("/regex");
+    await page.getByLabel("テスト文字列").fill(`${"a".repeat(40)}!`);
+    const pattern = page.getByLabel("正規表現のパターン");
+    await pattern.fill("(a+)+$");
+    // 照合が始まって Worker が動けなくなるのを待つ(中断の 2 秒より短く)
+    await page.waitForTimeout(500);
+    await pattern.fill("a+");
+    await expect(page.getByRole("region", { name: "一致した箇所" }).getByRole("status")).toHaveText(
+      "1 件一致"
+    );
+    await expect(errorAlert(page)).toHaveCount(0);
   });
 
   test("終わらない照合は中断し、次の入力では照合できる", async ({ page }) => {

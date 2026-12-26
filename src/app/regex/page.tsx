@@ -60,14 +60,19 @@ export default function RegexPage() {
       workerRef.current = new Worker(new URL("./regex.worker.ts", import.meta.url));
     }
     const worker = workerRef.current;
-    const timer = setTimeout(() => {
-      // 止まらない照合は Worker ごと捨て、次の入力では作り直す
+    let answered = false;
+    const discardWorker = () => {
       worker.terminate();
       if (workerRef.current === worker) workerRef.current = null;
+    };
+    const timer = setTimeout(() => {
+      // 止まらない照合は Worker ごと捨て、次の入力では作り直す
+      discardWorker();
       setComputed({ id, result: { error: TIMEOUT_ERROR } });
     }, TIMEOUT_MS);
     const onMessage = (event: MessageEvent<{ id: number; result: RegexResult }>) => {
       if (event.data.id !== id) return;
+      answered = true;
       clearTimeout(timer);
       setComputed(event.data);
     };
@@ -76,6 +81,8 @@ export default function RegexPage() {
     return () => {
       clearTimeout(timer);
       worker.removeEventListener("message", onMessage);
+      // 照合の途中の Worker を使い回すと、次の入力がその後ろで待たされて時間切れになる(#148)
+      if (!answered) discardWorker();
     };
   }, [pattern, flags, text, useReplace, replacement]);
 
