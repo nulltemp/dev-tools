@@ -8,7 +8,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // 書式は Prettier に任せ、衝突する ESLint の書式のルールを切る(最後に置く。#13)
   prettier,
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
+  globalIgnores([".wrangler/**", ".next/**", "out/**", "build/**", "next-env.d.ts"]),
 ]);
 
 export default eslintConfig;
