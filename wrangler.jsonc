@@ -1,9 +1,11 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // 静的ファイルだけを配信する Worker（Worker のコードはない）。本番のドメインは、Cloudflare Pages から切り替えるときに routes へ足す（#152）。
-  // pages_build_output_dir を書いていないので、Pages のデプロイはこのファイルの設定を使わない
+  // 静的ファイルだけを配信する Worker（Worker のコードはない）。本番はこの Worker が配信する（#152）
   "name": "dev-tools",
   "compatibility_date": "2026-09-28",
+  // 本番のドメイン。*.workers.dev でも同じ内容が見えないように、workers_dev は止める
+  "routes": [{ "pattern": "dev-tools.nulltemp.com", "custom_domain": true }],
+  "workers_dev": false,
   "assets": {
     "directory": "./out",
     // 存在しない URL には out/404.html をステータス 404 で返す
