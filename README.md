@@ -75,3 +75,14 @@ npm run test:e2e
 詳細なアーキテクチャ方針は [CLAUDE.md](./CLAUDE.md) を参照してください。
 
 未対応の改善点は [GitHub の Issue](https://github.com/nulltemp/dev-tools/issues) で管理しています。
+
+## Cloudflare Workers への移行（#152）
+
+いまの本番は Cloudflare Pages（`master` ブランチ）です。`wrangler.jsonc` は Workers で同じ `out/` を配信するための設定で、切り替えは次の順に行います。
+
+1. Cloudflare のダッシュボードで Worker `dev-tools` を作り、このリポジトリをつなぐ。本番のブランチは `master`、ビルドコマンドは空欄、デプロイコマンドは `npx wrangler deploy`、`master` 以外のブランチのコマンドは `npx wrangler preview`
+2. `*.workers.dev` の URL で表示・404・レスポンスヘッダーを確かめる
+3. Pages のカスタムドメイン `dev-tools.nulltemp.com` を外し、残っている CNAME を消したら、すぐに Worker の Domains に足す（この間はつながらないことがある）
+4. `wrangler.jsonc` に `routes`（`custom_domain: true`）と `"workers_dev": false` を足し、ドキュメントの「Cloudflare Pages」を直す
+
+戻すときは Worker からドメインを外して Pages に付け直します。確認が終わるまで Pages のプロジェクトは消しません。手元では `npx wrangler dev` で `_headers` と 404 まで確かめられ、`npx wrangler deploy --dry-run` でデプロイせずに中身を確かめられます。

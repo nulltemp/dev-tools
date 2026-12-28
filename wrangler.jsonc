@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // 静的ファイルだけを配信する Worker（Worker のコードはない）。本番のドメインは、Cloudflare Pages から切り替えるときに routes へ足す（#152）。
+  // pages_build_output_dir を書いていないので、Pages のデプロイはこのファイルの設定を使わない
+  "name": "dev-tools",
+  "compatibility_date": "2026-09-28",
+  "assets": {
+    "directory": "./out",
+    // 存在しない URL には out/404.html をステータス 404 で返す
+    "not_found_handling": "404-page",
+  },
+  // wrangler deploy・wrangler preview の前に out/ を作る
+  "build": {
+    "command": "npm run build",
+  },
+  // master 以外のブランチのプレビュー（wrangler preview）に要る。中身は空でよい
+  "previews": {},
+}
