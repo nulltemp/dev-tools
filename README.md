@@ -78,7 +78,7 @@ npm run test:e2e
 
 ## 配信（Cloudflare Workers）
 
-本番は Cloudflare Workers の Worker `dev-tools` が `out/` を配信しています（Cloudflare Pages から移行、#152）。設定は `wrangler.jsonc` にあり、`master` ブランチに入ると `npx wrangler deploy` でデプロイされます（ビルドは `wrangler.jsonc` の `build.command`）。いまビルドされるのは `master` だけです。ほかのブランチのプレビューも作るときは、ダッシュボードでそのブランチのビルドを有効にしてコマンドを `npx wrangler preview` にし、`wrangler.jsonc` に `"preview_urls": true` を足します。
+本番は Cloudflare Workers の Worker `dev-tools` が `out/` を配信しています（Cloudflare Pages から移行、#152）。設定は `wrangler.jsonc` にあり、`master` ブランチに入ると `npx wrangler deploy` でデプロイされます（ビルドは `wrangler.jsonc` の `build.command`）。`master` 以外のブランチでは `npx wrangler preview` が動きます。いまはプレビューの URL を無効にしているので、URL で見られるようにするには `wrangler.jsonc` に `"preview_urls": true` を足してデプロイします。
 
 手元では `npx wrangler dev` で `_headers` と 404 まで確かめられ、`npx wrangler deploy --dry-run` でデプロイせずに中身を確かめられます。
 
