@@ -25,7 +25,7 @@ E2E tests (Playwright, `playwright.config.ts`) live in `e2e/` and run against `o
 
 Branches: `develop` is the default branch. Work PRs (agents' too) and Dependabot PRs target `develop` and are merged after CI passes; `master` is updated by a `develop` → `master` PR.
 
-Cloudflare Workers (#152): `wrangler.jsonc` (an assets-only Worker serving `out/`, built by its `build.command`) serves production, deployed from `master` with `npx wrangler deploy`. Its `routes` holds the custom domain `dev-tools.nulltemp.com` and `workers_dev` is `false`, so the site is not also served on `*.workers.dev`. It replaced Cloudflare Pages; README.md's 「配信（Cloudflare Workers）」 says how to go back.
+Cloudflare Workers (#152): `wrangler.jsonc` (an assets-only Worker serving `out/`, built by its `build.command`) serves production, deployed from `master` with `npx wrangler deploy`. Its `routes` holds the custom domain `dev-tools.nulltemp.com` and `workers_dev` is `false`, so the site is not also served on `*.workers.dev`. It replaced Cloudflare Pages, whose project has been deleted; README.md's 「配信（Cloudflare Workers）」 says how to roll back (an earlier version in the Worker's Deployments, or a revert on `master`, #158).
 
 ## Architecture
 
