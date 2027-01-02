@@ -332,6 +332,48 @@ test.describe("入力が送信されない", () => {
     );
     await openAsProduction(page, baseURL!, "/jwt-decoder");
     expect(await gtag).toContain("id=G-");
+    // gtag.js が受け取る初期化の呼び出し(配列ではなく arguments オブジェクト)が 1 回ずつ積まれている
+    const calls = await page.evaluate(() =>
+      (window as unknown as { dataLayer: IArguments[] }).dataLayer.map((call) => [
+        Object.prototype.toString.call(call),
+        call[0],
+        String(call[1]).slice(0, 2),
+      ])
+    );
+    expect(calls).toEqual([
+      ["[object Arguments]", "js", expect.any(String)],
+      ["[object Arguments]", "config", "G-"],
+    ]);
+  });
+
+  test("CSP の script-src に 'unsafe-inline' がなく、差し込まれたインラインスクリプトが動かない", async ({
+    page,
+    request,
+    pageErrors,
+  }) => {
+    for (const path of ["/", ...tools.map((tool) => tool.href), PRIVACY_POLICY_PATH, "/404.html"]) {
+      const html = await (await request.get(path)).text();
+      const policy = html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)?.[1];
+      const scriptSrc = policy
+        ?.replaceAll("&#x27;", "'")
+        .split("; ")
+        .find((directive) => directive.startsWith("script-src"));
+      expect(scriptSrc, path).toContain("sha256-");
+      expect(scriptSrc, path).not.toContain("unsafe-inline");
+    }
+
+    await page.goto("/jwt-decoder");
+    const ran = await page.evaluate(() => {
+      const script = document.createElement("script");
+      script.textContent = "window.__injected = true";
+      document.body.append(script);
+      return "__injected" in window;
+    });
+    expect(ran).toBe(false);
+    // 意図した違反なので、fixtures の CSP 違反チェックからは外す
+    await expect.poll(() => pageErrors.length).toBe(1);
+    expect(pageErrors[0]).toContain("inline script");
+    pageErrors.length = 0;
   });
 
   test("CSP で自サイトと Google Analytics 以外への通信が禁止されている", async ({

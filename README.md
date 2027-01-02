@@ -82,4 +82,4 @@ npm run test:e2e
 
 手元では `npx wrangler dev` で `_headers` と 404 まで確かめられ、`npx wrangler deploy --dry-run` でデプロイせずに中身を確かめられます。
 
-Cloudflare Pages に戻すときは、`wrangler.jsonc` の `routes` を消し、Worker からドメインを外して Pages のプロジェクトに付け直します。
+不具合が出たときは、Cloudflare のダッシュボードの Worker の Deployments で前の版に戻すか、`master` で該当の変更を取り消します（移行前の Pages のプロジェクトは削除済みなので、Pages には戻せません）。

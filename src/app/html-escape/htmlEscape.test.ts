@@ -40,6 +40,22 @@ describe("decodeHtml", () => {
     });
   });
 
+  it("アクセント付きの文字・ギリシャ文字・数学記号など、HTML 4 の名前付き文字参照を戻す", () => {
+    expect(
+      decodeHtml("h&ocirc;tel &icirc;le o&ugrave; S&atilde;o &Eacute;&Egrave; &mu;&Sigma; &sum;")
+    ).toEqual({
+      ok: true,
+      text: "h\u00f4tel \u00eele o\u00f9 S\u00e3o \u00c9\u00c8 \u03bc\u03a3 \u2211",
+    });
+    // 大文字と小文字で別の文字になる
+    expect(decodeHtml("&Scaron;&scaron;&OElig;&oelig;")).toEqual({
+      ok: true,
+      text: "\u0160\u0161\u0152\u0153",
+    });
+    // 今のブラウザと同じ文字(HTML 4 では U+2329・U+232A)
+    expect(decodeHtml("&lang;&rang;")).toEqual({ ok: true, text: "\u27e8\u27e9" });
+  });
+
   it("10進・16進の数値文字参照を戻す(絵文字も)", () => {
     expect(decodeHtml("&#12354;&#x3042;&#X3042;&#x1F44D;&#39;")).toEqual({
       ok: true,
